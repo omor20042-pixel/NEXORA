@@ -1,1 +1,51 @@
+name: Unpack NEXORA Unity ZIP
 
+on:
+  push:
+    paths:
+      - '*.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract Unity project ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "No ZIP file found in the repository root."
+            exit 1
+          fi
+          mkdir -p /tmp/nexora-unpack
+          unzip -q "$ZIP_FILE" -d /tmp/nexora-unpack
+          PROJECT_DIR="$(find /tmp/nexora-unpack -type d -name Assets -print -quit | xargs -r dirname)"
+          if [ -z "$PROJECT_DIR" ] || [ ! -d "$PROJECT_DIR/Packages" ] || [ ! -d "$PROJECT_DIR/ProjectSettings" ]; then
+            echo "ZIP must contain Assets, Packages, and ProjectSettings folders."
+            exit 1
+          fi
+          cp -a "$PROJECT_DIR/Assets" .
+          cp -a "$PROJECT_DIR/Packages" .
+          cp -a "$PROJECT_DIR/ProjectSettings" .
+
+      - name: Commit extracted Unity folders
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets Packages ProjectSettings
+          if git diff --cached --quiet; then
+            echo "No extracted project changes to commit."
+          else
+            git commit -m "Add extracted NEXORA Unity project folders"
+            git push
+          fi
