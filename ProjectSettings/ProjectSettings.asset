@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 27
+  productGUID: 4a8d0f5a0a1e4b7e9c2d6f8a1b3c5d7e
+  AndroidMinSdkVersion: 23
+  AndroidTargetSdkVersion: 35
+  companyName: NEXORA Studio
+  productName: NEXORA
+  bundleVersion: 0.1.0
+  applicationIdentifier:
+    Android: com.nexora.battleroyale
+  activeInputHandler: 0
