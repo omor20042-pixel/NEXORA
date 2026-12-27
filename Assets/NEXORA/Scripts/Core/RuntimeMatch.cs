@@ -239,7 +239,7 @@ public class NEXORACamera : MonoBehaviour
 #if UNITY_EDITOR || UNITY_STANDALONE
         look += new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 4f;
 #endif
-        yaw += look.x * sensitivity * 0.12f;
+        yaw += look.x * sensitivity * 0.035f;
         pitch = Mathf.Clamp(pitch - look.y * sensitivity * 0.12f, minPitch, maxPitch);
         ApplyCameraPosition();
     }
