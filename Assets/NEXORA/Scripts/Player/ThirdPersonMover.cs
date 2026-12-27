@@ -24,7 +24,7 @@ namespace NEXORA.Player
             float h = Mathf.Abs(moveInput.x) > 0.01f ? moveInput.x : Input.GetAxis("Horizontal");
             float v = Mathf.Abs(moveInput.y) > 0.01f ? moveInput.y : Input.GetAxis("Vertical");
 
-            Vector3 dir = (transform.right * h + transform.forward * v);
+            Vector3 dir = transform.right * h + transform.forward * v;
             if (dir.sqrMagnitude > 1f) dir.Normalize();
 
             if (controller.isGrounded && velocity.y < 0f)
@@ -33,9 +33,8 @@ namespace NEXORA.Player
             controller.Move(dir * moveSpeed * Time.deltaTime);
 
             if ((jumpRequested || Input.GetButtonDown("Jump")) && controller.isGrounded)
-            {
                 velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
-            }
+
             jumpRequested = false;
 
             velocity.y += gravity * Time.deltaTime;
