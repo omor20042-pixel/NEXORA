@@ -1,6 +1,7 @@
 using UnityEngine; using UnityEngine.EventSystems; using UnityEngine.UI;
 public class MobileControls:MonoBehaviour{
  public static Vector2 Move,Look; public static bool Fire;
+ public static Vector2 ConsumeLook(){Vector2 value=Look;Look=Vector2.zero;return value;}
  public static void Build(){
  if(Object.FindObjectOfType<MobileControls>())return;
  var host=new GameObject("MobileControls"); host.AddComponent<MobileControls>();
@@ -16,7 +17,7 @@ public class MobileControls:MonoBehaviour{
  var go=new GameObject(label,typeof(RectTransform),typeof(Image),typeof(Button));go.transform.SetParent(p,false);
  var r=go.GetComponent<RectTransform>();r.anchorMin=pos;r.anchorMax=pos;r.sizeDelta=new Vector2(100,100);
  go.GetComponent<Image>().color=new Color(0.8f,0.18f,0.12f,.75f);
- var t=new GameObject("Label",typeof(RectTransform),typeof(Text)).GetComponent<Text>();t.transform.SetParent(go.transform,false);t.text=label;t.alignment=TextAnchor.MiddleCenter;t.color=Color.white;t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");t.rectTransform.sizeDelta=r.sizeDelta;return r;
+ var t=new GameObject("Label",typeof(RectTransform),typeof(Text)).GetComponent<Text>();t.transform.SetParent(go.transform,false);t.text=label;t.alignment=TextAnchor.MiddleCenter;t.color=Color.white;t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");t.rectTransform.sizeDelta=r.sizeDelta;return r;
  }
  static void MakePad(Transform p,string label,Vector2 pos,bool look){
  var r=MakeButton(p,label,pos);var pad=r.gameObject.AddComponent<DragPad>();pad.look=look;
