@@ -8,6 +8,7 @@ namespace NEXORA.Core
         public float matchDuration = 300f;
         public float remainingTime;
         public bool isMatchActive = true;
+        public int kills;
 
         void Awake()
         {
@@ -24,10 +25,12 @@ namespace NEXORA.Core
         {
             if (!isMatchActive) return;
             remainingTime = Mathf.Max(0f, remainingTime - Time.deltaTime);
-            if (remainingTime <= 0f)
-            {
-                isMatchActive = false;
-            }
+            if (remainingTime <= 0f) isMatchActive = false;
+        }
+
+        public void AddKill()
+        {
+            kills++;
         }
     }
 }
