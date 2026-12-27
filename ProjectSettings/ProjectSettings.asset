@@ -9,7 +9,7 @@ PlayerSettings:
   AndroidMinSdkVersion: 23
   AndroidTargetSdkVersion: 35
   companyName: NEXORA Studio
-  productName: NEXORA
+  productName: NEXORA Survival
   bundleVersion: 0.1.0
   applicationIdentifier:
     Android: com.nexora.battleroyale
