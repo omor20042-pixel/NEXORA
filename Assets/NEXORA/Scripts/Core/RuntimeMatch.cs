@@ -38,7 +38,7 @@ public class RuntimeMatch : MonoBehaviour
         running = true;
         // Remove lobby-only objects and camera before creating the match.
         foreach (GameObject root in gameObject.scene.GetRootGameObjects())
-            if (root != gameObject) Destroy(root);
+            if (root != gameObject && root.GetComponent<EventSystem>() == null) Destroy(root);
         MobileControls.Build();
         BuildArena();
         BuildPlayer();
