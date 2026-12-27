@@ -163,7 +163,7 @@ public class RuntimeMatch : MonoBehaviour
     {
         GameObject o=new GameObject("HUD Text",typeof(RectTransform),typeof(Text)); o.transform.SetParent(parent,false);
         RectTransform r=o.GetComponent<RectTransform>(); r.anchorMin=min;r.anchorMax=max;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;
-        Text t=o.GetComponent<Text>();t.text=value;t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");t.fontSize=size;t.color=color;t.alignment=TextAnchor.MiddleCenter;t.fontStyle=FontStyle.Bold;
+        Text t=o.GetComponent<Text>();t.text=value;t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");if(t.font==null)t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");t.raycastTarget=false;t.fontSize=size;t.color=color;t.alignment=TextAnchor.MiddleCenter;t.fontStyle=FontStyle.Bold;
         return t;
     }
 
