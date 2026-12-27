@@ -1,21 +1,38 @@
 using UnityEngine;
 
-public class PlayerHealth : MonoBehaviour
+namespace NEXORA.Player
 {
-    public float maxHealth = 100f;
-    public float health = 100f;
-    public bool IsDead => health <= 0f;
-
-    public void TakeDamage(float amount)
+    public class PlayerHealth : MonoBehaviour
     {
-        if (IsDead) return;
-        health = Mathf.Max(0f, health - Mathf.Max(0f, amount));
-        if (IsDead) Debug.Log("NEXORA: " + gameObject.name + " eliminated.");
-    }
+        public float maxHealth = 100f;
+        public float currentHealth;
+        public Transform respawnPoint;
 
-    public void Heal(float amount)
-    {
-        if (IsDead) return;
-        health = Mathf.Min(maxHealth, health + Mathf.Max(0f, amount));
+        void Awake()
+        {
+            currentHealth = maxHealth;
+        }
+
+        public void TakeDamage(float amount)
+        {
+            if (amount <= 0f || currentHealth <= 0f) return;
+            currentHealth = Mathf.Max(0f, currentHealth - amount);
+            if (currentHealth <= 0f)
+            {
+                Respawn();
+            }
+        }
+
+        public void Respawn()
+        {
+            currentHealth = maxHealth;
+            if (respawnPoint != null)
+            {
+                CharacterController cc = GetComponent<CharacterController>();
+                if (cc != null) cc.enabled = false;
+                transform.position = respawnPoint.position;
+                if (cc != null) cc.enabled = true;
+            }
+        }
     }
 }
