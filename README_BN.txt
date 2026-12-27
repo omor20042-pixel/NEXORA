@@ -1,28 +1,43 @@
-NEXORA — Unity 6 Android Training Prototype
-============================================
+NEXORA SURVIVAL — Unity 6 Android Offline Game Prototype
+==========================================================
 
-এটি একটি Unity project starter, সম্পূর্ণ Free Fire-ধরনের তৈরি গেম বা APK নয়।
+এই প্রজেক্টটি 2D top-down offline battle-survival game prototype।
 
-প্রজেক্ট:
-- Unity Editor version: 6000.0.40f1 (Unity 6)
-- Android package: com.nexora.battleroyale
-- Training Arena: মাটি, কভার, প্লেয়ার ক্যাপসুল, টার্গেট, ক্যামেরা
-- Mobile HUD: MOVE, LOOK এবং FIRE টাচ কন্ট্রোল
-- Training shooting: Raycast hit এবং target health
-- Editor script প্রথমবার project load হলে TrainingArena scene তৈরি করে।
+Android:
+- App name: NEXORA Survival
+- Package ID: com.nexora.battleroyale
+- Target SDK: 35
+- Screen: Landscape
+- Unity project version: Unity 6 (6000.x)
 
-গুরুত্বপূর্ণ:
-1. ZIP Extract করে Unity 6 Editor-এ project folder Open করতে হবে।
-2. প্রথমবার script compile/import শেষ হতে দিন।
-3. Assets/NEXORA/Scenes/TrainingArena.unity তৈরি হয়েছে কি না দেখুন।
-4. Play চাপলে Training prototype চালু হবে।
-5. Android APK বানাতে Unity Editor-এর Android Build Support, SDK, NDK ও OpenJDK লাগবে।
+Gameplay:
+- Main Menu, Play, Pause, Restart ও Main Menu
+- Top-down 2D arena, roads, buildings ও trees
+- Mobile movement joystick
+- Hold-to-fire button; nearest enemy auto-target
+- Enemy AI, health, kills ও ammo
+- Reload এবং medkit
+- Ammo/medkit loot auto-pickup
+- Shrinking Safe Zone এবং outside-zone damage
+- 5 waves; শেষ wave clear করলে BOOYAH
+- Player health শেষ হলে GAME OVER
 
-এখনো যা নেই:
-- আসল character/weapon/vehicle 3D model ও animation
-- Battle Royale map, plane, parachute, loot, inventory, safe-zone damage
-- Online multiplayer / Photon server / matchmaking
-- Firebase login, admin dashboard, anti-cheat
-- Signed APK এবং device testing
+Controls:
+- বাম পাশের MOVE pad ধরে টেনে player চালান।
+- FIRE ধরে রাখলে নিকটতম enemy-কে গুলি করবে।
+- RELOAD চাপলে magazine reload হবে।
+- MEDKIT চাপলে health 40 পর্যন্ত বাড়বে।
+- PAUSE চাপলে game pause হবে।
 
-এই ZIP-টি source project; APK নয়। এটি Unity Editor-এ compile বা Android phone-এ test করা হয়নি।
+Build:
+- Unity Cloud Build target: NEXORA Android
+- Branch: main
+- Scene: Assets/NEXORA/Scenes/TrainingArena.unity
+- Editor builder scene-এ BattleSurvival2D entry point যোগ করে।
+- Unity project import/compile ও Android build সফল হয়েছে কি না Build Log-এ যাচাই করতে হবে।
+
+সীমাবদ্ধতা:
+- এটি offline single-player prototype; online multiplayer বা 50-player match নয়।
+- Art primitive shapes দিয়ে তৈরি; commercial quality character animation/model নয়।
+- Unity Editor-এ এই source code compile/run করে এখানে পরীক্ষা করা সম্ভব হয়নি।
+- তাই APK সফলভাবে তৈরি ও ফোনে চলবে—এটি এখনো নিশ্চিত নয়।
