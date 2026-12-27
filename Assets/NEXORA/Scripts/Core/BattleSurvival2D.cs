@@ -229,8 +229,10 @@ public class BattleSurvival2D : MonoBehaviour
     {
         if(!playing||ended)return;
         if(player==null)return;
+#if UNITY_EDITOR || UNITY_STANDALONE
         Vector2 keyboard=new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
-        if(keyboard.sqrMagnitude>.01f)moveInput=keyboard.normalized;
+        moveInput=Vector2.ClampMagnitude(keyboard,1f);
+#endif
         player.position+=(Vector3)(moveInput*5.2f*Time.deltaTime);
         player.position=new Vector3(Mathf.Clamp(player.position.x,-31,31),Mathf.Clamp(player.position.y,-31,31),0);
         cam.transform.position=Vector3.Lerp(cam.transform.position,new Vector3(player.position.x,player.position.y,-10),8*Time.deltaTime);
@@ -243,7 +245,7 @@ public class BattleSurvival2D : MonoBehaviour
         for(int i=loot.Count-1;i>=0;i--)if(loot[i]==null)loot.RemoveAt(i);
         if(toastTimer>0){toastTimer-=Time.deltaTime;if(toastTimer<=0&&toastText!=null)toastText.text="";}
         UpdateHud();
-        if(playerHp<=0)EndGame(false);
+        if(playerHp<=0){EndGame(false);return;}
         if(enemies.Count==0)
         {
             wave++;
