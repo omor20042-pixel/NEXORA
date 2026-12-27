@@ -1,1 +1,52 @@
+name: NEXORA Project Preflight
 
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  project-preflight:
+    name: Check Unity project structure
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate package manifest JSON
+        run: python3 -m json.tool Packages/manifest.json > /dev/null
+
+      - name: Validate required Unity project files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d Assets
+          test -d Packages
+          test -d ProjectSettings
+          test -f Assets/NEXORA/Scenes/TrainingArena.unity
+          test -f Assets/NEXORA/Scripts/Core/RuntimeMatch.cs
+          test -f Assets/NEXORA/Scripts/Core/BattleSurvival2D.cs
+          test -f Assets/NEXORA/Scripts/UI/MobileControls.cs
+          test -f Assets/NEXORA/Scripts/Player/ThirdPersonMover.cs
+          test -f Assets/NEXORA/Scripts/Player/WeaponController.cs
+          test -f Assets/NEXORA/Scripts/Player/PlayerHealth.cs
+          test -f Assets/Editor/NEXORAProjectBuilder.cs
+          test -f ProjectSettings/EditorBuildSettings.asset
+          test -f ProjectSettings/ProjectSettings.asset
+          echo "Required Unity project files are present."
+
+      - name: Verify Android identity and build scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'productName: NEXORA' ProjectSettings/ProjectSettings.asset
+          grep -q 'Android: com.nexora.battleroyale' ProjectSettings/ProjectSettings.asset
+          grep -q 'path: Assets/NEXORA/Scenes/TrainingArena.unity' ProjectSettings/EditorBuildSettings.asset
+          grep -q 'guid: 1234567890abcdef1234567890abcdef' Assets/NEXORA/Scenes/TrainingArena.unity.meta
+          echo "Android identity and build-scene references are present."
+
+      - name: Check whitespace errors
+        run: git diff --check
