@@ -14,11 +14,16 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
 {
     const string ScenePath = "Assets/NEXORA/Scenes/TrainingArena.unity";
 
+    static Font gameFont;
     public int callbackOrder => -1000;
 
     static NEXORAProjectBuilder()
     {
-        EditorApplication.delayCall += EnsureScene;
+        EditorApplication.delayCall += () =>
+        {
+            if (!EditorApplication.isPlayingOrWillChangePlaymode)
+                EnsureScene();
+        };
     }
 
     public void OnPreprocessBuild(BuildReport report)
@@ -44,14 +49,16 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         foreach (GameObject obj in scene.GetRootGameObjects())
             Object.DestroyImmediate(obj);
 
-        RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.68f);
+        RenderSettings.ambientLight = new Color(0.65f, 0.72f, 0.82f);
         RenderSettings.fog = true;
-        RenderSettings.fogColor = new Color(0.12f, 0.18f, 0.28f);
-        RenderSettings.fogDensity = 0.008f;
+        RenderSettings.fogColor = new Color(0.45f, 0.68f, 0.85f);
+        RenderSettings.fogDensity = 0.003f;
+
+        gameFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         CreateEnvironment();
-        CreateHuman();
-        CreateWeapon();
+        CreateHero();
+        CreatePet();
         CreateCamera();
         CreateLights();
         CreateLobbyUI();
@@ -60,265 +67,296 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         int index = scenes.FindIndex(s => s.path == ScenePath);
         var entry = new EditorBuildSettingsScene(ScenePath, true);
 
-        if (index >= 0)
-            scenes[index] = entry;
-        else
-            scenes.Add(entry);
+        if (index >= 0) scenes[index] = entry;
+        else scenes.Add(entry);
 
         EditorBuildSettings.scenes = scenes.ToArray();
         EditorSceneManager.SaveScene(scene, ScenePath);
 
-        Debug.Log("NEXORA 3D Lobby Generated.");
+        Debug.Log("NEXORA Lobby V3 Generated Successfully");
     }
 
-    static Material Mat(Color color)
+    static Material MaterialColor(Color color)
     {
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        if (shader == null) shader = Shader.Find("Sprites/Default");
 
-        if (shader == null)
-            shader = Shader.Find("Standard");
-
-        if (shader == null)
-            shader = Shader.Find("Sprites/Default");
-
-        Material material = new Material(shader);
-        material.color = color;
-        return material;
+        Material mat = new Material(shader);
+        mat.color = color;
+        return mat;
     }
 
     static GameObject Part(
-        string name,
-        PrimitiveType type,
-        Transform parent,
-        Vector3 position,
-        Vector3 scale,
-        Color color)
+        string name, PrimitiveType type, Transform parent,
+        Vector3 position, Vector3 scale, Color color)
     {
         GameObject obj = GameObject.CreatePrimitive(type);
         obj.name = name;
-        obj.transform.SetParent(parent, false);
+
+        if (parent != null)
+            obj.transform.SetParent(parent, false);
+
         obj.transform.localPosition = position;
         obj.transform.localScale = scale;
 
         Renderer renderer = obj.GetComponent<Renderer>();
-        renderer.material = Mat(color);
+        if (renderer != null)
+            renderer.material = MaterialColor(color);
 
-        Collider collider = obj.GetComponent<Collider>();
-        if (collider != null)
-            Object.DestroyImmediate(collider);
+        Collider col = obj.GetComponent<Collider>();
+        if (col != null)
+            Object.DestroyImmediate(col);
 
         return obj;
     }
 
     static void CreateEnvironment()
     {
-        Color groundColor = new Color(0.10f, 0.16f, 0.19f);
-        Color metal = new Color(0.12f, 0.20f, 0.29f);
-        Color blue = new Color(0.03f, 0.40f, 0.75f);
+        Color ocean = new Color(0.025f, 0.32f, 0.53f);
+        Color sand = new Color(0.69f, 0.59f, 0.39f);
+        Color green = new Color(0.12f, 0.34f, 0.17f);
+        Color building = new Color(0.62f, 0.53f, 0.39f);
 
-        Part("Lobby Ground", PrimitiveType.Plane, null,
-            new Vector3(0, -0.2f, 0),
-            new Vector3(12, 1, 12), groundColor);
+        // Ocean
+        Part("Tropical Ocean", PrimitiveType.Plane, null,
+            new Vector3(0, -0.35f, 5),
+            new Vector3(30, 1, 30), ocean);
 
-        Part("Character Platform", PrimitiveType.Cylinder, null,
-            new Vector3(0, 0.02f, 0),
-            new Vector3(2.2f, 0.10f, 2.2f), metal);
+        // Island ground
+        Part("Island Ground", PrimitiveType.Plane, null,
+            new Vector3(0, -0.05f, 0),
+            new Vector3(11, 1, 7), sand);
 
-        Part("Platform Ring", PrimitiveType.Cylinder, null,
-            new Vector3(0, 0.12f, 0),
-            new Vector3(1.9f, 0.025f, 1.9f), blue);
+        // Distant island hills
+        Part("Island Hill Left", PrimitiveType.Sphere, null,
+            new Vector3(-12, 1.5f, 17),
+            new Vector3(13, 4, 8), green);
 
-        Part("Rear Building", PrimitiveType.Cube, null,
-            new Vector3(0, 3, 12),
-            new Vector3(30, 7, 2), metal);
+        Part("Island Hill Right", PrimitiveType.Sphere, null,
+            new Vector3(13, 1.8f, 20),
+            new Vector3(15, 5, 9), green);
 
-        Part("Left Building", PrimitiveType.Cube, null,
-            new Vector3(-10, 2, 5),
-            new Vector3(5, 5, 5),
-            new Color(0.18f, 0.25f, 0.35f));
-
-        Part("Right Building", PrimitiveType.Cube, null,
-            new Vector3(10, 2, 5),
-            new Vector3(5, 5, 5),
-            new Color(0.18f, 0.25f, 0.35f));
-
-        Part("NEXORA Display", PrimitiveType.Cube, null,
-            new Vector3(0, 4, 10.8f),
-            new Vector3(7, 1.5f, 0.2f), blue);
-
-        for (int i = -3; i <= 3; i++)
+        // Harbor buildings
+        for (int i = 0; i < 5; i++)
         {
-            Part("Lobby Light Pillar", PrimitiveType.Cylinder, null,
-                new Vector3(i * 3, 1.5f, 7),
-                new Vector3(0.12f, 1.5f, 0.12f),
-                new Color(0.05f, 0.55f, 0.95f));
+            float x = -10 + i * 5;
+
+            Part("Harbor Building", PrimitiveType.Cube, null,
+                new Vector3(x, 1.1f, 12 + (i % 2)),
+                new Vector3(3.4f, 2.2f, 3),
+                building);
+
+            Part("Building Roof", PrimitiveType.Cube, null,
+                new Vector3(x, 2.35f, 12 + (i % 2)),
+                new Vector3(3.7f, 0.3f, 3.3f),
+                new Color(0.25f, 0.23f, 0.20f));
+        }
+
+        // Small island rocks
+        for (int i = 0; i < 8; i++)
+        {
+            float x = (i - 4) * 3.2f;
+            Part("Island Rock", PrimitiveType.Sphere, null,
+                new Vector3(x, 0.2f, 19 + (i % 3)),
+                new Vector3(2.4f, 1.3f, 2),
+                new Color(0.25f, 0.38f, 0.24f));
+        }
+
+        // Palm trees
+        CreatePalm(-8, 0, 5);
+        CreatePalm(8, 0, 7);
+        CreatePalm(-13, 0, 13);
+        CreatePalm(13, 0, 14);
+
+        // Platform
+        Part("Hero Platform", PrimitiveType.Cylinder, null,
+            new Vector3(0, 0.02f, 0),
+            new Vector3(2.5f, 0.12f, 2.5f),
+            new Color(0.06f, 0.10f, 0.17f));
+
+        Part("Platform Blue Ring", PrimitiveType.Cylinder, null,
+            new Vector3(0, 0.10f, 0),
+            new Vector3(2.25f, 0.035f, 2.25f),
+            new Color(0.0f, 0.52f, 1f));
+    }
+
+    static void CreatePalm(float x, float y, float z)
+    {
+        Color trunk = new Color(0.35f, 0.20f, 0.09f);
+        Color leaf = new Color(0.07f, 0.32f, 0.10f);
+
+        Part("Palm Trunk", PrimitiveType.Cylinder, null,
+            new Vector3(x, 2f, z),
+            new Vector3(0.20f, 2f, 0.20f), trunk);
+
+        for (int i = 0; i < 5; i++)
+        {
+            GameObject branch = Part("Palm Leaf",
+                PrimitiveType.Cube, null,
+                new Vector3(x, 4f, z),
+                new Vector3(0.18f, 0.10f, 2.3f), leaf);
+
+            branch.transform.rotation =
+                Quaternion.Euler(0, i * 72, 25);
         }
     }
 
-    static void CreateHuman()
+    static void CreateHero()
     {
-        GameObject root = new GameObject("NEXORA_Human_Player");
-        root.transform.position = Vector3.zero;
+        GameObject hero = new GameObject("NEXORA Hero");
+        hero.transform.position = new Vector3(0, 0, 0);
 
-        Color skin = new Color(0.65f, 0.39f, 0.25f);
-        Color shirt = new Color(0.04f, 0.18f, 0.42f);
-        Color pants = new Color(0.07f, 0.09f, 0.14f);
-        Color boots = new Color(0.025f, 0.03f, 0.045f);
-        Color hair = new Color(0.025f, 0.02f, 0.025f);
-        Color white = Color.white;
-        Color black = Color.black;
+        Color skin = new Color(0.72f, 0.43f, 0.28f);
+        Color black = new Color(0.035f, 0.045f, 0.065f);
+        Color gold = new Color(1f, 0.65f, 0.04f);
+        Color shirt = new Color(0.045f, 0.07f, 0.11f);
+        Color pants = new Color(0.045f, 0.05f, 0.08f);
 
-        Part("Human Head", PrimitiveType.Sphere, root.transform,
+        // Head and hair
+        Part("Hero Head", PrimitiveType.Sphere, hero.transform,
             new Vector3(0, 2.55f, 0),
-            new Vector3(0.38f, 0.47f, 0.35f), skin);
+            new Vector3(0.38f, 0.47f, 0.34f), skin);
 
-        Part("Hair", PrimitiveType.Sphere, root.transform,
-            new Vector3(0, 2.80f, -0.02f),
-            new Vector3(0.40f, 0.24f, 0.37f), hair);
+        Part("Hero Hair", PrimitiveType.Sphere, hero.transform,
+            new Vector3(0, 2.82f, -0.02f),
+            new Vector3(0.39f, 0.24f, 0.35f), black);
 
-        Part("Left Ear", PrimitiveType.Sphere, root.transform,
-            new Vector3(-0.19f, 2.55f, 0),
-            new Vector3(0.10f, 0.14f, 0.11f), skin);
+        Part("Hero Eye Left", PrimitiveType.Sphere, hero.transform,
+            new Vector3(-0.10f, 2.61f, 0.16f),
+            new Vector3(0.045f, 0.04f, 0.03f), black);
 
-        Part("Right Ear", PrimitiveType.Sphere, root.transform,
-            new Vector3(0.19f, 2.55f, 0),
-            new Vector3(0.10f, 0.14f, 0.11f), skin);
+        Part("Hero Eye Right", PrimitiveType.Sphere, hero.transform,
+            new Vector3(0.10f, 2.61f, 0.16f),
+            new Vector3(0.045f, 0.04f, 0.03f), black);
 
-        Part("Left Eye", PrimitiveType.Sphere, root.transform,
-            new Vector3(-0.09f, 2.61f, 0.16f),
-            new Vector3(0.045f, 0.04f, 0.035f), black);
+        // Body
+        Part("Hero Neck", PrimitiveType.Cylinder, hero.transform,
+            new Vector3(0, 2.22f, 0),
+            new Vector3(0.14f, 0.17f, 0.14f), skin);
 
-        Part("Right Eye", PrimitiveType.Sphere, root.transform,
-            new Vector3(0.09f, 2.61f, 0.16f),
-            new Vector3(0.045f, 0.04f, 0.035f), black);
-
-        Part("Nose", PrimitiveType.Sphere, root.transform,
-            new Vector3(0, 2.51f, 0.19f),
-            new Vector3(0.065f, 0.10f, 0.06f), skin);
-
-        Part("Mouth", PrimitiveType.Cube, root.transform,
-            new Vector3(0, 2.43f, 0.17f),
-            new Vector3(0.11f, 0.025f, 0.025f), black);
-
-        Part("Neck", PrimitiveType.Cylinder, root.transform,
-            new Vector3(0, 2.23f, 0),
-            new Vector3(0.14f, 0.18f, 0.14f), skin);
-
-        Part("Chest Armor", PrimitiveType.Sphere, root.transform,
+        Part("Hero Jacket", PrimitiveType.Cube, hero.transform,
             new Vector3(0, 1.86f, 0),
-            new Vector3(0.70f, 0.62f, 0.40f), shirt);
+            new Vector3(0.70f, 0.72f, 0.40f), shirt);
 
-        Part("Chest Plate", PrimitiveType.Cube, root.transform,
-            new Vector3(0, 1.90f, 0.20f),
-            new Vector3(0.42f, 0.34f, 0.06f),
-            new Color(0.12f, 0.28f, 0.43f));
+        Part("Hero Chest Gold Logo", PrimitiveType.Cube, hero.transform,
+            new Vector3(0.20f, 1.98f, 0.21f),
+            new Vector3(0.12f, 0.18f, 0.03f), gold);
 
-        Part("Waist", PrimitiveType.Cube, root.transform,
-            new Vector3(0, 1.40f, 0),
-            new Vector3(0.52f, 0.30f, 0.34f), pants);
+        Part("Hero Waist", PrimitiveType.Cube, hero.transform,
+            new Vector3(0, 1.38f, 0),
+            new Vector3(0.54f, 0.30f, 0.34f), pants);
 
-        Part("Belt", PrimitiveType.Cube, root.transform,
-            new Vector3(0, 1.52f, 0.02f),
-            new Vector3(0.55f, 0.07f, 0.37f), black);
+        // Arms
+        Part("Hero Left Arm", PrimitiveType.Cylinder, hero.transform,
+            new Vector3(-0.48f, 1.75f, 0),
+            new Vector3(0.14f, 0.43f, 0.14f), shirt);
 
-        Part("Left Shoulder", PrimitiveType.Sphere, root.transform,
-            new Vector3(-0.42f, 2.08f, 0),
-            new Vector3(0.28f, 0.28f, 0.32f), pants);
+        Part("Hero Right Arm", PrimitiveType.Cylinder, hero.transform,
+            new Vector3(0.48f, 1.75f, 0),
+            new Vector3(0.14f, 0.43f, 0.14f), shirt);
 
-        Part("Right Shoulder", PrimitiveType.Sphere, root.transform,
-            new Vector3(0.42f, 2.08f, 0),
-            new Vector3(0.28f, 0.28f, 0.32f), pants);
+        Part("Hero Left Hand", PrimitiveType.Sphere, hero.transform,
+            new Vector3(-0.48f, 1.30f, 0.04f),
+            new Vector3(0.13f, 0.15f, 0.13f), skin);
 
-        Part("Left Upper Arm", PrimitiveType.Cylinder, root.transform,
-            new Vector3(-0.49f, 1.82f, 0),
-            new Vector3(0.14f, 0.29f, 0.14f), shirt);
+        Part("Hero Right Hand", PrimitiveType.Sphere, hero.transform,
+            new Vector3(0.48f, 1.30f, 0.04f),
+            new Vector3(0.13f, 0.15f, 0.13f), skin);
 
-        Part("Right Upper Arm", PrimitiveType.Cylinder, root.transform,
-            new Vector3(0.49f, 1.82f, 0),
-            new Vector3(0.14f, 0.29f, 0.14f), shirt);
+        // Legs
+        Part("Hero Left Leg", PrimitiveType.Cylinder, hero.transform,
+            new Vector3(-0.17f, 0.85f, 0),
+            new Vector3(0.17f, 0.50f, 0.17f), pants);
 
-        Part("Left Forearm", PrimitiveType.Cylinder, root.transform,
-            new Vector3(-0.54f, 1.43f, 0.03f),
-            new Vector3(0.12f, 0.25f, 0.12f), pants);
+        Part("Hero Right Leg", PrimitiveType.Cylinder, hero.transform,
+            new Vector3(0.17f, 0.85f, 0),
+            new Vector3(0.17f, 0.50f, 0.17f), pants);
 
-        Part("Right Forearm", PrimitiveType.Cylinder, root.transform,
-            new Vector3(0.54f, 1.43f, 0.03f),
-            new Vector3(0.12f, 0.25f, 0.12f), pants);
+        Part("Hero Left Boot", PrimitiveType.Cube, hero.transform,
+            new Vector3(-0.17f, 0.10f, 0.12f),
+            new Vector3(0.25f, 0.18f, 0.40f), black);
 
-        Part("Left Hand", PrimitiveType.Sphere, root.transform,
-            new Vector3(-0.54f, 1.15f, 0.05f),
-            new Vector3(0.13f, 0.16f, 0.13f), skin);
+        Part("Hero Right Boot", PrimitiveType.Cube, hero.transform,
+            new Vector3(0.17f, 0.10f, 0.12f),
+            new Vector3(0.25f, 0.18f, 0.40f), black);
 
-        Part("Right Hand", PrimitiveType.Sphere, root.transform,
-            new Vector3(0.54f, 1.15f, 0.05f),
-            new Vector3(0.13f, 0.16f, 0.13f), skin);
+        // Backpack
+        Part("Hero Backpack", PrimitiveType.Cube, hero.transform,
+            new Vector3(0, 1.85f, -0.28f),
+            new Vector3(0.48f, 0.52f, 0.23f),
+            new Color(0.13f, 0.16f, 0.19f));
 
-        Part("Left Thigh", PrimitiveType.Cylinder, root.transform,
-            new Vector3(-0.17f, 1.10f, 0),
-            new Vector3(0.19f, 0.34f, 0.19f), pants);
-
-        Part("Right Thigh", PrimitiveType.Cylinder, root.transform,
-            new Vector3(0.17f, 1.10f, 0),
-            new Vector3(0.19f, 0.34f, 0.19f), pants);
-
-        Part("Left Knee", PrimitiveType.Sphere, root.transform,
-            new Vector3(-0.17f, 0.72f, 0.02f),
-            new Vector3(0.19f, 0.17f, 0.20f), pants);
-
-        Part("Right Knee", PrimitiveType.Sphere, root.transform,
-            new Vector3(0.17f, 0.72f, 0.02f),
-            new Vector3(0.19f, 0.17f, 0.20f), pants);
-
-        Part("Left Lower Leg", PrimitiveType.Cylinder, root.transform,
-            new Vector3(-0.17f, 0.39f, 0),
-            new Vector3(0.13f, 0.29f, 0.14f), pants);
-
-        Part("Right Lower Leg", PrimitiveType.Cylinder, root.transform,
-            new Vector3(0.17f, 0.39f, 0),
-            new Vector3(0.13f, 0.29f, 0.14f), pants);
-
-        Part("Left Boot", PrimitiveType.Cube, root.transform,
-            new Vector3(-0.17f, 0.09f, 0.09f),
-            new Vector3(0.25f, 0.17f, 0.40f), boots);
-
-        Part("Right Boot", PrimitiveType.Cube, root.transform,
-            new Vector3(0.17f, 0.09f, 0.09f),
-            new Vector3(0.25f, 0.17f, 0.40f), boots);
-
-        Part("Backpack", PrimitiveType.Cube, root.transform,
-            new Vector3(0, 1.83f, -0.29f),
-            new Vector3(0.45f, 0.55f, 0.22f),
-            new Color(0.08f, 0.12f, 0.18f));
-
-        Part("Chest Logo", PrimitiveType.Cube, root.transform,
-            new Vector3(0.12f, 1.98f, 0.205f),
-            new Vector3(0.12f, 0.14f, 0.025f), white);
+        CreateRifle(hero.transform);
     }
 
-    static void CreateWeapon()
+    static void CreateRifle(Transform parent)
     {
-        GameObject gun = new GameObject("NEXORA_Rifle");
-        gun.transform.position = new Vector3(0.42f, 1.38f, 0.40f);
-        gun.transform.rotation = Quaternion.Euler(0, 0, 90);
+        GameObject rifle = new GameObject("Hero Rifle");
+        rifle.transform.SetParent(parent, false);
+        rifle.transform.localPosition = new Vector3(0.40f, 1.38f, 0.38f);
+        rifle.transform.localRotation = Quaternion.Euler(0, 0, 90);
 
-        Color gunColor = new Color(0.035f, 0.045f, 0.06f);
+        Color metal = new Color(0.035f, 0.045f, 0.06f);
 
-        Part("Rifle Body", PrimitiveType.Cube, gun.transform,
-            Vector3.zero,
-            new Vector3(0.16f, 0.65f, 0.13f), gunColor);
+        Part("Rifle Body", PrimitiveType.Cube, rifle.transform,
+            Vector3.zero, new Vector3(0.16f, 0.85f, 0.13f), metal);
 
-        Part("Rifle Barrel", PrimitiveType.Cylinder, gun.transform,
-            new Vector3(0, 0.45f, 0),
-            new Vector3(0.045f, 0.35f, 0.045f), gunColor);
+        Part("Rifle Barrel", PrimitiveType.Cylinder, rifle.transform,
+            new Vector3(0, 0.55f, 0),
+            new Vector3(0.045f, 0.42f, 0.045f), metal);
 
-        Part("Rifle Stock", PrimitiveType.Cube, gun.transform,
-            new Vector3(0, -0.42f, 0),
-            new Vector3(0.13f, 0.28f, 0.12f), gunColor);
+        Part("Rifle Stock", PrimitiveType.Cube, rifle.transform,
+            new Vector3(0, -0.53f, 0),
+            new Vector3(0.15f, 0.30f, 0.13f), metal);
 
-        Part("Rifle Magazine", PrimitiveType.Cube, gun.transform,
+        Part("Rifle Magazine", PrimitiveType.Cube, rifle.transform,
             new Vector3(0, -0.12f, 0),
-            new Vector3(0.09f, 0.22f, 0.10f),
-            new Color(0.12f, 0.14f, 0.17f));
+            new Vector3(0.10f, 0.25f, 0.11f),
+            new Color(0.15f, 0.16f, 0.18f));
+    }
+
+    static void CreatePet()
+    {
+        GameObject pet = new GameObject("NEXORA Pet");
+        pet.transform.position = new Vector3(1.55f, 0, 0.4f);
+
+        Color white = new Color(0.88f, 0.88f, 0.83f);
+        Color black = new Color(0.035f, 0.035f, 0.04f);
+        Color red = new Color(0.65f, 0.035f, 0.035f);
+
+        Part("Pet Body", PrimitiveType.Sphere, pet.transform,
+            new Vector3(0, 0.75f, 0),
+            new Vector3(0.65f, 0.70f, 0.48f), white);
+
+        Part("Pet Head", PrimitiveType.Sphere, pet.transform,
+            new Vector3(0, 1.45f, 0),
+            new Vector3(0.52f, 0.48f, 0.45f), white);
+
+        Part("Pet Left Ear", PrimitiveType.Sphere, pet.transform,
+            new Vector3(-0.35f, 1.76f, 0),
+            new Vector3(0.20f, 0.20f, 0.15f), black);
+
+        Part("Pet Right Ear", PrimitiveType.Sphere, pet.transform,
+            new Vector3(0.35f, 1.76f, 0),
+            new Vector3(0.20f, 0.20f, 0.15f), black);
+
+        Part("Pet Left Eye", PrimitiveType.Sphere, pet.transform,
+            new Vector3(-0.17f, 1.52f, 0.40f),
+            new Vector3(0.09f, 0.11f, 0.04f), black);
+
+        Part("Pet Right Eye", PrimitiveType.Sphere, pet.transform,
+            new Vector3(0.17f, 1.52f, 0.40f),
+            new Vector3(0.09f, 0.11f, 0.04f), black);
+
+        Part("Pet Jacket", PrimitiveType.Cube, pet.transform,
+            new Vector3(0, 0.80f, 0.30f),
+            new Vector3(0.62f, 0.42f, 0.12f), red);
+
+        Part("Pet Crown", PrimitiveType.Cube, pet.transform,
+            new Vector3(0, 1.90f, 0),
+            new Vector3(0.35f, 0.10f, 0.25f),
+            new Color(1f, 0.70f, 0.05f));
     }
 
     static void CreateCamera()
@@ -327,32 +365,30 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         cameraObject.tag = "MainCamera";
 
         Camera cam = cameraObject.AddComponent<Camera>();
-        cam.fieldOfView = 43;
+        cam.fieldOfView = 48;
         cam.nearClipPlane = 0.1f;
-        cam.farClipPlane = 300;
-        cam.backgroundColor = new Color(0.10f, 0.16f, 0.26f);
+        cam.farClipPlane = 350;
+        cam.backgroundColor = new Color(0.35f, 0.65f, 0.92f);
         cam.clearFlags = CameraClearFlags.SolidColor;
 
-        cameraObject.transform.position = new Vector3(0, 2.7f, -7.5f);
-        cameraObject.transform.LookAt(new Vector3(0, 1.45f, 0));
+        cameraObject.transform.position = new Vector3(0, 3.1f, -9.5f);
+        cameraObject.transform.LookAt(new Vector3(0, 1.55f, 2.5f));
     }
 
     static void CreateLights()
     {
         GameObject sun = new GameObject("NEXORA Sun");
         Light light = sun.AddComponent<Light>();
-
         light.type = LightType.Directional;
-        light.intensity = 1.35f;
+        light.intensity = 1.4f;
         light.color = new Color(1f, 0.91f, 0.78f);
-        sun.transform.rotation = Quaternion.Euler(45, -30, 0);
+        sun.transform.rotation = Quaternion.Euler(48, -30, 0);
 
         GameObject fill = new GameObject("NEXORA Fill Light");
         Light fillLight = fill.AddComponent<Light>();
-
         fillLight.type = LightType.Directional;
-        fillLight.intensity = 0.45f;
-        fillLight.color = new Color(0.45f, 0.65f, 1f);
+        fillLight.intensity = 0.5f;
+        fillLight.color = new Color(0.48f, 0.68f, 1f);
         fill.transform.rotation = Quaternion.Euler(25, 140, 0);
     }
 
@@ -370,63 +406,126 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = 0.5f;
 
-        AddText(canvas.transform, "NEXORA",
-            new Vector2(0.03f, 0.82f),
-            new Vector2(0.32f, 0.97f),
-            65, Color.white, TextAnchor.MiddleLeft);
+        // Top bar
+        Panel(canvas.transform, new Vector2(0, 0.91f),
+            new Vector2(1, 1), new Color(0.015f, 0.025f, 0.06f, 0.88f));
 
-        AddText(canvas.transform, "BATTLE ROYALE",
-            new Vector2(0.04f, 0.76f),
-            new Vector2(0.35f, 0.84f),
-            28, Color.cyan, TextAnchor.MiddleLeft);
+        TextUI(canvas.transform, "NEXORA_Gamer",
+            new Vector2(0.015f, 0.945f), new Vector2(0.19f, 0.99f),
+            25, Color.white, TextAnchor.MiddleLeft);
 
-        AddText(canvas.transform, "CHARACTER",
-            new Vector2(0.79f, 0.68f),
-            new Vector2(0.98f, 0.78f),
+        TextUI(canvas.transform, "LV.1",
+            new Vector2(0.015f, 0.91f), new Vector2(0.10f, 0.95f),
+            19, Color.white, TextAnchor.MiddleLeft);
+
+        TextUI(canvas.transform, "🟡 1000",
+            new Vector2(0.20f, 0.92f), new Vector2(0.32f, 0.99f),
             28, Color.white, TextAnchor.MiddleCenter);
 
-        AddText(canvas.transform, "VAULT",
-            new Vector2(0.79f, 0.55f),
-            new Vector2(0.98f, 0.65f),
+        TextUI(canvas.transform, "💎 0",
+            new Vector2(0.34f, 0.92f), new Vector2(0.43f, 0.99f),
             28, Color.white, TextAnchor.MiddleCenter);
 
-        AddText(canvas.transform, "STORE",
-            new Vector2(0.79f, 0.42f),
-            new Vector2(0.98f, 0.52f),
-            28, Color.white, TextAnchor.MiddleCenter);
+        TextUI(canvas.transform, "NEXORA",
+            new Vector2(0.02f, 0.78f), new Vector2(0.22f, 0.90f),
+            54, Color.white, TextAnchor.MiddleLeft);
 
-        AddPanel(canvas.transform,
-            new Vector2(0.77f, 0.12f),
-            new Vector2(0.98f, 0.28f),
-            new Color(0.75f, 0.12f, 0.05f));
+        TextUI(canvas.transform, "BATTLE ROYALE",
+            new Vector2(0.035f, 0.73f), new Vector2(0.25f, 0.80f),
+            29, Color.yellow, TextAnchor.MiddleLeft);
 
-        AddText(canvas.transform, "PLAY",
-            new Vector2(0.77f, 0.12f),
-            new Vector2(0.98f, 0.28f),
-            48, Color.white, TextAnchor.MiddleCenter);
+        // Left menu
+        Panel(canvas.transform, new Vector2(0, 0.12f),
+            new Vector2(0.145f, 0.70f),
+            new Color(0.015f, 0.02f, 0.035f, 0.76f));
 
-        AddText(canvas.transform, "ONLINE / TRAINING",
-            new Vector2(0.04f, 0.04f),
-            new Vector2(0.38f, 0.12f),
-            23, Color.white, TextAnchor.MiddleLeft);
+        ButtonUI(canvas.transform, "STORE",
+            new Vector2(0.005f, 0.62f), new Vector2(0.14f, 0.70f),
+            new Color(1f, 0.65f, 0.02f), 29);
 
-        AddText(canvas.transform, "VERSION 0.2",
-            new Vector2(0.82f, 0.02f),
-            new Vector2(0.98f, 0.08f),
-            18, Color.white, TextAnchor.MiddleRight);
+        ButtonUI(canvas.transform, "LUCK ROYALE",
+            new Vector2(0.005f, 0.54f), new Vector2(0.14f, 0.62f),
+            new Color(0.06f, 0.08f, 0.13f, 0.95f), 23);
+
+        ButtonUI(canvas.transform, "CHARACTER",
+            new Vector2(0.005f, 0.46f), new Vector2(0.14f, 0.54f),
+            new Color(0.06f, 0.08f, 0.13f, 0.95f), 24);
+
+        ButtonUI(canvas.transform, "VAULT",
+            new Vector2(0.005f, 0.38f), new Vector2(0.14f, 0.46f),
+            new Color(0.06f, 0.08f, 0.13f, 0.95f), 25);
+
+        ButtonUI(canvas.transform, "PET",
+            new Vector2(0.005f, 0.30f), new Vector2(0.14f, 0.38f),
+            new Color(0.06f, 0.08f, 0.13f, 0.95f), 25);
+
+        ButtonUI(canvas.transform, "COLLECTION",
+            new Vector2(0.005f, 0.22f), new Vector2(0.14f, 0.30f),
+            new Color(0.06f, 0.08f, 0.13f, 0.95f), 22);
+
+        ButtonUI(canvas.transform, "WEAPON",
+            new Vector2(0.005f, 0.14f), new Vector2(0.14f, 0.22f),
+            new Color(0.06f, 0.08f, 0.13f, 0.95f), 24);
+
+        // Right side mode
+        Panel(canvas.transform, new Vector2(0.79f, 0.78f),
+            new Vector2(0.99f, 0.90f),
+            new Color(0.92f, 0.94f, 0.97f, 0.94f));
+
+        TextUI(canvas.transform, "CLASSIC",
+            new Vector2(0.80f, 0.83f), new Vector2(0.98f, 0.89f),
+            31, Color.black, TextAnchor.MiddleCenter);
+
+        TextUI(canvas.transform, "Bermuda",
+            new Vector2(0.80f, 0.78f), new Vector2(0.98f, 0.84f),
+            22, Color.black, TextAnchor.MiddleCenter);
+
+        // Rewards
+        ButtonUI(canvas.transform, "DAILY REWARDS",
+            new Vector2(0.86f, 0.62f), new Vector2(0.99f, 0.75f),
+            new Color(0.05f, 0.08f, 0.15f, 0.92f), 19);
+
+        ButtonUI(canvas.transform, "7 DAYS LOGIN",
+            new Vector2(0.86f, 0.49f), new Vector2(0.99f, 0.62f),
+            new Color(0.05f, 0.08f, 0.15f, 0.92f), 19);
+
+        ButtonUI(canvas.transform, "ELITE PASS",
+            new Vector2(0.86f, 0.36f), new Vector2(0.99f, 0.49f),
+            new Color(0.05f, 0.08f, 0.15f, 0.92f), 19);
+
+        // Bottom chat
+        Panel(canvas.transform, new Vector2(0, 0.015f),
+            new Vector2(0.28f, 0.09f),
+            new Color(0.015f, 0.02f, 0.035f, 0.85f));
+
+        TextUI(canvas.transform, "[World] NEXORA: Let's play!",
+            new Vector2(0.015f, 0.025f), new Vector2(0.27f, 0.08f),
+            19, Color.white, TextAnchor.MiddleLeft);
+
+        // Start panel
+        TextUI(canvas.transform, "BR-RANKED",
+            new Vector2(0.80f, 0.22f), new Vector2(0.99f, 0.30f),
+            27, Color.yellow, TextAnchor.MiddleCenter);
+
+        TextUI(canvas.transform, "Random Map",
+            new Vector2(0.80f, 0.18f), new Vector2(0.99f, 0.24f),
+            20, Color.white, TextAnchor.MiddleCenter);
+
+        ButtonUI(canvas.transform, "START",
+            new Vector2(0.77f, 0.015f), new Vector2(1f, 0.16f),
+            new Color(1f, 0.76f, 0.015f), 54);
+
+        TextUI(canvas.transform, "VERSION 0.3",
+            new Vector2(0.84f, 0.16f), new Vector2(0.99f, 0.20f),
+            17, Color.white, TextAnchor.MiddleRight);
     }
 
-    static void AddPanel(
-        Transform parent,
-        Vector2 min,
-        Vector2 max,
-        Color color)
+    static void Panel(Transform parent, Vector2 min, Vector2 max, Color color)
     {
         GameObject obj = new GameObject(
-            "Lobby Panel",
-            typeof(RectTransform),
-            typeof(Image));
+            "Lobby Panel", typeof(RectTransform), typeof(Image));
 
         obj.transform.SetParent(parent, false);
 
@@ -439,19 +538,13 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         obj.GetComponent<Image>().color = color;
     }
 
-    static void AddText(
-        Transform parent,
-        string value,
-        Vector2 min,
-        Vector2 max,
-        int size,
-        Color color,
-        TextAnchor alignment)
+    static void TextUI(
+        Transform parent, string value,
+        Vector2 min, Vector2 max,
+        int size, Color color, TextAnchor alignment)
     {
         GameObject obj = new GameObject(
-            value,
-            typeof(RectTransform),
-            typeof(Text));
+            value, typeof(RectTransform), typeof(Text));
 
         obj.transform.SetParent(parent, false);
 
@@ -463,11 +556,63 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
 
         Text text = obj.GetComponent<Text>();
         text.text = value;
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.font = gameFont;
         text.fontSize = size;
         text.fontStyle = FontStyle.Bold;
         text.color = color;
         text.alignment = alignment;
         text.resizeTextForBestFit = true;
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+    }
+
+    static void ButtonUI(
+        Transform parent, string value,
+        Vector2 min, Vector2 max, Color color, int size)
+    {
+        GameObject obj = new GameObject(
+            value + " Button",
+            typeof(RectTransform),
+            typeof(Image),
+            typeof(Button));
+
+        obj.transform.SetParent(parent, false);
+
+        RectTransform rect = obj.GetComponent<RectTransform>();
+        rect.anchorMin = min;
+        rect.anchorMax = max;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        Image image = obj.GetComponent<Image>();
+        image.color = color;
+
+        Button button = obj.GetComponent<Button>();
+        button.targetGraphic = image;
+
+        GameObject label = new GameObject(
+            value, typeof(RectTransform), typeof(Text));
+
+        label.transform.SetParent(obj.transform, false);
+
+        RectTransform labelRect = label.GetComponent<RectTransform>();
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = Vector2.zero;
+        labelRect.offsetMax = Vector2.zero;
+
+        Text text = label.GetComponent<Text>();
+        text.text = value;
+        text.font = gameFont;
+        text.fontSize = size;
+        text.fontStyle = FontStyle.Bold;
+        text.color = Color.white;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.resizeTextForBestFit = true;
+
+        button.onClick.AddListener(() =>
+        {
+            Debug.Log("NEXORA Menu Selected: " + value);
+        });
     }
 }
