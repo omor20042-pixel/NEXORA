@@ -71,7 +71,8 @@ public class RuntimeMatch : MonoBehaviour
     {
         GameObject hero = new GameObject("NEXORA Player");
         hero.transform.position = new Vector3(0,0.1f,-8);
-        hero.AddComponent<CharacterController>();
+        CharacterController controller = hero.AddComponent<CharacterController>();
+        controller.center = Vector3.up;
         hero.AddComponent<ThirdPersonMover>();
         hero.AddComponent<PlayerHealth>();
         WeaponController weapon = hero.AddComponent<WeaponController>();
@@ -179,7 +180,7 @@ public class NEXORACamera : MonoBehaviour
 #endif
         yaw+=look.x*2.2f;
         pitch=Mathf.Clamp(pitch-look.y*1.8f,-5f,55f);
-        Quaternion rotation=Quaternion.Euler(pitch,yaw,0);
+        Quaternion rotation=Quaternion.Euler(-pitch,yaw,0);
         Vector3 desired=target.position+Vector3.up*2.1f-rotation*Vector3.forward*5.5f;
         transform.position=Vector3.Lerp(transform.position,desired,12f*Time.deltaTime);
         transform.rotation=rotation;
