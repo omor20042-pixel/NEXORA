@@ -1,6 +1,27 @@
 using UnityEngine;
-public class SafeZoneController:MonoBehaviour{
- public Transform zoneVisual; public float startRadius=45,endRadius=8,duration=180;
- float elapsed;
- void Update(){elapsed+=Time.deltaTime;float r=Mathf.Lerp(startRadius,endRadius,Mathf.Clamp01(elapsed/duration));if(zoneVisual)zoneVisual.localScale=new Vector3(r*2,.1f,r*2);}
+
+namespace NEXORA.Core
+{
+    public class SafeZoneController : MonoBehaviour
+    {
+        public float currentRadius = 80f;
+        public float minRadius = 12f;
+        public float shrinkSpeed = 1.5f;
+        public float damagePerSecond = 5f;
+
+        void Update()
+        {
+            if (currentRadius > minRadius)
+            {
+                currentRadius = Mathf.Max(minRadius, currentRadius - shrinkSpeed * Time.deltaTime);
+            }
+        }
+
+        public bool IsInsideZone(Vector3 worldPos)
+        {
+            Vector2 a = new Vector2(transform.position.x, transform.position.z);
+            Vector2 b = new Vector2(worldPos.x, worldPos.z);
+            return Vector2.Distance(a, b) <= currentRadius;
+        }
+    }
 }
