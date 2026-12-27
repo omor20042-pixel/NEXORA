@@ -11,6 +11,7 @@ public class BattleSurvival2D : MonoBehaviour
     Text statusText, hpText, ammoText, zoneText, waveText, toastText;
     GameObject menuRoot, hudRoot, endRoot;
     Transform player;
+    Transform worldRoot;
     SpriteRenderer playerRenderer;
     readonly List<Enemy2D> enemies = new List<Enemy2D>();
     readonly List<Bullet2D> bullets = new List<Bullet2D>();
@@ -104,6 +105,9 @@ public class BattleSurvival2D : MonoBehaviour
         playerHp = 100; ammo = 90; magazine = MaxMagazine; medkits = 2;
         wave = 1; kills = 0; zoneRadius = 31; zoneTimer = 0;
         ended = false; playing = true; moveInput = Vector2.zero; firing = false;
+        if (worldRoot != null) Destroy(worldRoot.gameObject);
+        worldRoot = new GameObject("Battle World").transform;
+        player = null;
         BuildArena();
         BuildPlayer();
         BuildHud();
@@ -131,6 +135,7 @@ public class BattleSurvival2D : MonoBehaviour
             MakeWorld("Tree",p,new Vector2(2.2f,2.2f),new Color(.055f,.22f,.12f),circleSprite,1);
         }
         GameObject ring = new GameObject("Safe Zone Ring");
+        ring.transform.SetParent(worldRoot, true);
         LineRenderer line = ring.AddComponent<LineRenderer>();
         line.useWorldSpace = true; line.loop = true; line.positionCount = 96;
         line.startWidth = .16f; line.endWidth = .16f;
@@ -142,6 +147,7 @@ public class BattleSurvival2D : MonoBehaviour
     GameObject MakeWorld(string n, Vector2 p, Vector2 size, Color color, Sprite sprite, int order)
     {
         GameObject go = new GameObject(n);
+        if (worldRoot != null) go.transform.SetParent(worldRoot, true);
         go.transform.position = p;
         go.transform.localScale = size;
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
@@ -211,6 +217,7 @@ public class BattleSurvival2D : MonoBehaviour
             float a=(i/(float)count)*Mathf.PI*2;
             Vector2 p=new Vector2(Mathf.Cos(a),Mathf.Sin(a))*Random.Range(18f,27f);
             GameObject go=MakeWorld("Enemy",p,new Vector2(1.0f,1.0f),new Color(.88f,.18f,.15f),circleSprite,7);
+            CircleCollider2D hitbox=go.AddComponent<CircleCollider2D>();hitbox.radius=.52f;hitbox.isTrigger=true;
             Enemy2D e=go.AddComponent<Enemy2D>();e.game=this;e.hp=50+wave*8;enemies.Add(e);
         }
         waveText.text="WAVE "+wave;
