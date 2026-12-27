@@ -11,19 +11,6 @@ using System.Linq;
 
 [InitializeOnLoad]
 public class NEXORAProjectBuilder : IPreprocessBuildWithReport
-
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEditor;
-using UnityEditor.SceneManagement;
-using UnityEditor.Build;
-using UnityEditor.Build.Reporting;
-using UnityEngine.SceneManagement;
-using System.IO;
-using System.Linq;
-
-[InitializeOnLoad]
-public class NEXORAProjectBuilder : IPreprocessBuildWithReport
 {
     const string ScenePath = "Assets/NEXORA/Scenes/TrainingArena.unity";
 
@@ -59,7 +46,9 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
                 NewSceneMode.Single);
 
         foreach (GameObject obj in scene.GetRootGameObjects())
+        {
             Object.DestroyImmediate(obj);
+        }
 
         RenderSettings.ambientLight =
             new Color(0.55f, 0.58f, 0.68f);
@@ -100,6 +89,9 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
 
         if (shader == null)
             shader = Shader.Find("Standard");
+
+        if (shader == null)
+            shader = Shader.Find("Sprites/Default");
 
         Material material = new Material(shader);
         material.color = color;
@@ -194,7 +186,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         Color white = Color.white;
         Color black = Color.black;
 
-        // Head
         Part("Human Head", PrimitiveType.Sphere, root.transform,
             new Vector3(0, 2.55f, 0),
             new Vector3(0.38f, 0.47f, 0.35f), skin);
@@ -211,7 +202,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
             new Vector3(0.19f, 2.55f, 0),
             new Vector3(0.10f, 0.14f, 0.11f), skin);
 
-        // Face
         Part("Left Eye", PrimitiveType.Sphere, root.transform,
             new Vector3(-0.09f, 2.61f, 0.16f),
             new Vector3(0.045f, 0.04f, 0.035f), black);
@@ -228,7 +218,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
             new Vector3(0, 2.43f, 0.17f),
             new Vector3(0.11f, 0.025f, 0.025f), black);
 
-        // Neck and torso
         Part("Neck", PrimitiveType.Cylinder, root.transform,
             new Vector3(0, 2.23f, 0),
             new Vector3(0.14f, 0.18f, 0.14f), skin);
@@ -250,7 +239,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
             new Vector3(0, 1.52f, 0.02f),
             new Vector3(0.55f, 0.07f, 0.37f), black);
 
-        // Shoulder armor
         Part("Left Shoulder", PrimitiveType.Sphere, root.transform,
             new Vector3(-0.42f, 2.08f, 0),
             new Vector3(0.28f, 0.28f, 0.32f), pants);
@@ -259,7 +247,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
             new Vector3(0.42f, 2.08f, 0),
             new Vector3(0.28f, 0.28f, 0.32f), pants);
 
-        // Arms
         Part("Left Upper Arm", PrimitiveType.Cylinder, root.transform,
             new Vector3(-0.49f, 1.82f, 0),
             new Vector3(0.14f, 0.29f, 0.14f), shirt);
@@ -284,7 +271,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
             new Vector3(0.54f, 1.15f, 0.05f),
             new Vector3(0.13f, 0.16f, 0.13f), skin);
 
-        // Legs
         Part("Left Thigh", PrimitiveType.Cylinder, root.transform,
             new Vector3(-0.17f, 1.10f, 0),
             new Vector3(0.19f, 0.34f, 0.19f), pants);
@@ -309,7 +295,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
             new Vector3(0.17f, 0.39f, 0),
             new Vector3(0.13f, 0.29f, 0.14f), pants);
 
-        // Boots
         Part("Left Boot", PrimitiveType.Cube, root.transform,
             new Vector3(-0.17f, 0.09f, 0.09f),
             new Vector3(0.25f, 0.17f, 0.40f), boots);
@@ -318,7 +303,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
             new Vector3(0.17f, 0.09f, 0.09f),
             new Vector3(0.25f, 0.17f, 0.40f), boots);
 
-        // Backpack
         Part("Backpack", PrimitiveType.Cube, root.transform,
             new Vector3(0, 1.83f, -0.29f),
             new Vector3(0.45f, 0.55f, 0.22f),
@@ -368,7 +352,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         cam.nearClipPlane = 0.1f;
         cam.farClipPlane = 300;
         cam.backgroundColor = new Color(0.10f, 0.16f, 0.26f);
-
         cam.clearFlags = CameraClearFlags.SolidColor;
 
         cameraObject.transform.position =
