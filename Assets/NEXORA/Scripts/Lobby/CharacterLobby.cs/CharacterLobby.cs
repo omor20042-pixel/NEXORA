@@ -1,33 +1,21 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using NEXORA.Player;
 
-namespace NEXORA.UI
+namespace NEXORA.Lobby
 {
-    public class MobileControls : MonoBehaviour
+    public class CharacterLobby : MonoBehaviour
     {
-        public ThirdPersonMover mover;
-        public FollowCamera followCamera;
-        public WeaponController weapon;
+        public string trainingSceneName = "TrainingArena";
+        public int selectedCharacterIndex = 0;
 
-        public void SetMoveInput(Vector2 input)
+        public void SelectCharacter(int index)
         {
-            if (mover != null) mover.moveInput = input;
+            selectedCharacterIndex = index;
         }
 
-        public void DragCamera(Vector2 delta)
+        public void StartTraining()
         {
-            if (followCamera != null) followCamera.AddLookDelta(delta);
-        }
-
-        public void PressJump()
-        {
-            if (mover != null) mover.jumpRequested = true;
-        }
-
-        public void PressFire()
-        {
-            if (weapon != null) weapon.TryFire();
+            SceneManager.LoadScene(trainingSceneName);
         }
     }
 }
