@@ -184,8 +184,26 @@ public class TrainingTarget : MonoBehaviour
 {
     public PlayerHealth health;
     public string label;
+    float respawnAt;
+    bool waitingToRespawn;
+
     void Update()
     {
-        if(health!=null && health.IsDead) transform.localScale=Vector3.one*.82f;
+        if (health == null) return;
+        Collider hitbox = GetComponent<Collider>();
+        if (health.IsDead && !waitingToRespawn)
+        {
+            waitingToRespawn = true;
+            respawnAt = Time.time + 3f;
+            if (hitbox != null) hitbox.enabled = false;
+            transform.localScale = Vector3.one * 0.82f;
+        }
+        if (waitingToRespawn && Time.time >= respawnAt)
+        {
+            health.health = health.maxHealth;
+            transform.localScale = Vector3.one;
+            if (hitbox != null) hitbox.enabled = true;
+            waitingToRespawn = false;
+        }
     }
 }
