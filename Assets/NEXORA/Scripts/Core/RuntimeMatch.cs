@@ -10,6 +10,7 @@ public class RuntimeMatch : MonoBehaviour
     Transform player;
     Camera gameCamera;
     Text statusText;
+    Text healthText;
     PlayerHealth[] targets;
 
     public static void BeginTraining()
@@ -130,6 +131,7 @@ public class RuntimeMatch : MonoBehaviour
         if(FindObjectOfType<EventSystem>()==null)
             new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
         statusText=MakeHudText(canvas.transform,"NEXORA TRAINING  |  ENEMIES: 5",new Vector2(.02f,.91f),new Vector2(.58f,.99f),30,Color.white);
+        healthText=MakeHudText(canvas.transform,"HP: 100",new Vector2(.02f,.84f),new Vector2(.25f,.91f),26,new Color(0.4f,1f,0.5f));
         MakeHudText(canvas.transform,"MOVE: left pad   AIM: right pad   FIRE: red button",new Vector2(.02f,.02f),new Vector2(.60f,.09f),20,Color.white);
         MakeHudText(canvas.transform,"+",new Vector2(.485f,.485f),new Vector2(.515f,.535f),42,Color.white);
     }
@@ -163,10 +165,11 @@ public class RuntimeMatch : MonoBehaviour
             if(target!=null && target.health>0) alive++;
         if(statusText!=null) statusText.text="NEXORA TRAINING  |  ENEMIES: "+alive+" / "+targets.Length;
         PlayerHealth playerHealth = player != null ? player.GetComponent<PlayerHealth>() : null;
+        if (playerHealth != null && healthText != null) healthText.text = "HP: " + Mathf.CeilToInt(playerHealth.health);
         if (playerHealth != null && playerHealth.health <= 0)
         {
             won = true;
-            statusText.text = "ELIMINATED  |  TAP RESTART";
+            statusText.text = "ELIMINATED";
             return;
         }
         if(alive==0)
@@ -192,7 +195,7 @@ public class NEXORACamera : MonoBehaviour
 #endif
         yaw+=look.x*2.2f;
         pitch=Mathf.Clamp(pitch-look.y*1.8f,-5f,55f);
-        Quaternion rotation=Quaternion.Euler(-pitch,yaw,0);
+        Quaternion rotation=Quaternion.Euler(pitch,yaw,0);
         Vector3 desired=target.position+Vector3.up*2.1f-rotation*Vector3.forward*5.5f;
         transform.position=Vector3.Lerp(transform.position,desired,12f*Time.deltaTime);
         transform.rotation=rotation;
