@@ -36,16 +36,20 @@ jobs:
           test -f Assets/Editor/NEXORAProjectBuilder.cs
           test -f ProjectSettings/EditorBuildSettings.asset
           test -f ProjectSettings/ProjectSettings.asset
+          test -f ProjectSettings/ProjectVersion.txt
           echo "Required Unity project files are present."
 
       - name: Verify Android identity and build scene
         shell: bash
         run: |
           set -euo pipefail
+          grep -q 'm_EditorVersion: 6000.0.40f1' ProjectSettings/ProjectVersion.txt
           grep -q 'productName: NEXORA' ProjectSettings/ProjectSettings.asset
           grep -q 'Android: com.nexora.battleroyale' ProjectSettings/ProjectSettings.asset
           grep -q 'path: Assets/NEXORA/Scenes/TrainingArena.unity' ProjectSettings/EditorBuildSettings.asset
           grep -q 'guid: 1234567890abcdef1234567890abcdef' Assets/NEXORA/Scenes/TrainingArena.unity.meta
+          grep -q 'Preserve existing scene objects' Assets/Editor/NEXORAProjectBuilder.cs
+          grep -q 'Offline third-person 3D shooting training' README_BN.txt
           echo "Android identity and build-scene references are present."
 
       - name: Check whitespace errors
