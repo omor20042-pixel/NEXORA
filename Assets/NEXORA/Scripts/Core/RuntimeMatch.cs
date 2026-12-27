@@ -48,6 +48,12 @@ public class RuntimeMatch : MonoBehaviour
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(0.55f, 0.68f, 0.78f);
         RenderSettings.fogDensity = 0.0025f;
+        GameObject sun = new GameObject("Training Sun");
+        Light sunlight = sun.AddComponent<Light>();
+        sunlight.type = LightType.Directional;
+        sunlight.intensity = 1.25f;
+        sunlight.color = new Color(1f, 0.93f, 0.82f);
+        sun.transform.rotation = Quaternion.Euler(48f, -30f, 0f);
         MakePrimitive(PrimitiveType.Plane, "Training Ground", new Vector3(0,-0.1f,0), new Vector3(12,1,12), new Color(0.20f,0.34f,0.19f));
         MakePrimitive(PrimitiveType.Cube, "North Wall", new Vector3(0,1,48), new Vector3(100,2,1), new Color(0.28f,0.31f,0.34f));
         MakePrimitive(PrimitiveType.Cube, "South Wall", new Vector3(0,1,-48), new Vector3(100,2,1), new Color(0.28f,0.31f,0.34f));
@@ -143,7 +149,7 @@ public class RuntimeMatch : MonoBehaviour
         RectTransform r=go.GetComponent<RectTransform>();
         r.anchorMin=min;r.anchorMax=max;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;
         Text t=go.GetComponent<Text>();
-        t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");
+        t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         t.text=value;t.fontSize=size;t.fontStyle=FontStyle.Bold;t.color=color;
         t.alignment=TextAnchor.MiddleLeft;t.resizeTextForBestFit=true;
         return t;
