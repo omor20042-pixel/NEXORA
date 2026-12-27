@@ -97,6 +97,7 @@ public class BattleSurvival2D : MonoBehaviour
 
     void StartGame()
     {
+        Time.timeScale = 1f;
         if (menuRoot != null) Destroy(menuRoot);
         if (endRoot != null) Destroy(endRoot);
         foreach (Enemy2D e in enemies) if (e != null) Destroy(e.gameObject);
