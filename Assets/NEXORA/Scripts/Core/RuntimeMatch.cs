@@ -11,7 +11,11 @@ public class RuntimeMatch : MonoBehaviour
     Camera gameCamera;
     Text statusText;
     Text healthText;
+    Text ammoText;
+    Text zoneText;
     PlayerHealth[] targets;
+    NEXORASafeZone safeZone;
+    WeaponController playerWeapon;
 
     public static void BeginTraining()
     {
@@ -39,6 +43,7 @@ public class RuntimeMatch : MonoBehaviour
         BuildArena();
         BuildPlayer();
         BuildTargets();
+        BuildLootAndSafeZone();
         BuildHud();
         Debug.Log("NEXORA Training match started.");
     }
@@ -84,6 +89,7 @@ public class RuntimeMatch : MonoBehaviour
         hero.AddComponent<ThirdPersonMover>();
         hero.AddComponent<PlayerHealth>();
         WeaponController weapon = hero.AddComponent<WeaponController>();
+        playerWeapon = weapon;
         CreatePlayerVisual(hero.transform);
         player = hero.transform;
 
@@ -168,6 +174,37 @@ public class RuntimeMatch : MonoBehaviour
         }
     }
 
+    void BuildLootAndSafeZone()
+    {
+        GameObject zoneObject = new GameObject("NEXORA Safe Zone");
+        safeZone = zoneObject.AddComponent<NEXORASafeZone>();
+        safeZone.target = player;
+        safeZone.startRadius = 44f;
+        safeZone.endRadius = 10f;
+        safeZone.shrinkDelay = 18f;
+        safeZone.shrinkDuration = 180f;
+
+        Vector3[] lootPositions = {
+            new Vector3(-6f, 0.45f, 3f), new Vector3(7f, 0.45f, 7f),
+            new Vector3(-17f, 0.45f, 20f), new Vector3(18f, 0.45f, 25f),
+            new Vector3(0f, 0.45f, 32f), new Vector3(27f, 0.45f, -12f)
+        };
+        for (int i = 0; i < lootPositions.Length; i++)
+        {
+            bool medkit = (i % 2 == 0);
+            GameObject pickup = GameObject.CreatePrimitive(medkit ? PrimitiveType.Cube : PrimitiveType.Sphere);
+            pickup.name = medkit ? "NEXORA Medkit Pickup" : "NEXORA Ammo Pickup";
+            pickup.transform.position = lootPositions[i];
+            pickup.transform.localScale = medkit ? new Vector3(0.75f, 0.5f, 0.75f) : new Vector3(0.62f, 0.62f, 0.62f);
+            pickup.GetComponent<Renderer>().material.color = medkit ? new Color(0.1f, 0.85f, 0.35f) : new Color(1f, 0.72f, 0.08f);
+            Destroy(pickup.GetComponent<Collider>());
+            NEXORALootPickup loot = pickup.AddComponent<NEXORALootPickup>();
+            loot.player = player;
+            loot.weapon = playerWeapon;
+            loot.isMedkit = medkit;
+        }
+    }
+
     void BuildHud()
     {
         GameObject canvasObject = new GameObject("NEXORA Match HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
@@ -180,7 +217,9 @@ public class RuntimeMatch : MonoBehaviour
             new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
         statusText=MakeHudText(canvas.transform,"NEXORA TRAINING  |  ENEMIES: 5",new Vector2(.02f,.91f),new Vector2(.58f,.99f),30,Color.white);
         healthText=MakeHudText(canvas.transform,"HP: 100",new Vector2(.02f,.84f),new Vector2(.25f,.91f),26,new Color(0.4f,1f,0.5f));
-        MakeHudText(canvas.transform,"MOVE: left pad   AIM: right pad   FIRE: red button",new Vector2(.02f,.02f),new Vector2(.60f,.09f),20,Color.white);
+        ammoText=MakeHudText(canvas.transform,"AMMO: 30 / 120",new Vector2(.78f,.91f),new Vector2(.98f,.99f),27,Color.white);
+        zoneText=MakeHudText(canvas.transform,"SAFE ZONE: 44m",new Vector2(.40f,.91f),new Vector2(.72f,.99f),24,new Color(0.35f,0.85f,1f));
+        MakeHudText(canvas.transform,"MOVE  |  AIM  |  FIRE  |  SCOPE  |  RELOAD  |  COLLECT MEDKITS & AMMO",new Vector2(.02f,.02f),new Vector2(.72f,.09f),19,Color.white);
         MakeHudText(canvas.transform,"+",new Vector2(.485f,.485f),new Vector2(.515f,.535f),42,Color.white);
     }
 
@@ -214,6 +253,10 @@ public class RuntimeMatch : MonoBehaviour
         if(statusText!=null) statusText.text="NEXORA TRAINING  |  ENEMIES: "+alive+" / "+targets.Length;
         PlayerHealth playerHealth = player != null ? player.GetComponent<PlayerHealth>() : null;
         if (playerHealth != null && healthText != null) healthText.text = "HP: " + Mathf.CeilToInt(playerHealth.health);
+        if (playerWeapon != null && ammoText != null)
+            ammoText.text = "AMMO: " + playerWeapon.AmmoInMagazine + " / " + playerWeapon.ReserveAmmo + (playerWeapon.IsScoped ? "  [SCOPE]" : "");
+        if (safeZone != null && zoneText != null)
+            zoneText.text = "SAFE ZONE: " + Mathf.CeilToInt(safeZone.CurrentRadius) + "m";
         if (playerHealth != null && playerHealth.health <= 0)
         {
             won = true;
