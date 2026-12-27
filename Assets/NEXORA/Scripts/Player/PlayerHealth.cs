@@ -17,10 +17,7 @@ namespace NEXORA.Player
         {
             if (amount <= 0f || currentHealth <= 0f) return;
             currentHealth = Mathf.Max(0f, currentHealth - amount);
-            if (currentHealth <= 0f)
-            {
-                Respawn();
-            }
+            if (currentHealth <= 0f) Respawn();
         }
 
         public void Respawn()
