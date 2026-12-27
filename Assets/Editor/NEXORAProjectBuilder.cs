@@ -29,9 +29,7 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
     [MenuItem("NEXORA/Generate Lobby")]
     public static void EnsureScene()
     {
-        PlayerSettings.defaultInterfaceOrientation =
-            UIOrientation.LandscapeLeft;
-
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.allowedAutorotateToLandscapeLeft = true;
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
         PlayerSettings.allowedAutorotateToPortrait = false;
@@ -41,21 +39,14 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
 
         Scene scene = File.Exists(ScenePath)
             ? EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single)
-            : EditorSceneManager.NewScene(
-                NewSceneSetup.EmptyScene,
-                NewSceneMode.Single);
+            : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         foreach (GameObject obj in scene.GetRootGameObjects())
-        {
             Object.DestroyImmediate(obj);
-        }
 
-        RenderSettings.ambientLight =
-            new Color(0.55f, 0.58f, 0.68f);
-
+        RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.68f);
         RenderSettings.fog = true;
-        RenderSettings.fogColor =
-            new Color(0.12f, 0.18f, 0.28f);
+        RenderSettings.fogColor = new Color(0.12f, 0.18f, 0.28f);
         RenderSettings.fogDensity = 0.008f;
 
         CreateEnvironment();
@@ -66,9 +57,7 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         CreateLobbyUI();
 
         var scenes = EditorBuildSettings.scenes.ToList();
-
         int index = scenes.FindIndex(s => s.path == ScenePath);
-
         var entry = new EditorBuildSettingsScene(ScenePath, true);
 
         if (index >= 0)
@@ -77,7 +66,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
             scenes.Add(entry);
 
         EditorBuildSettings.scenes = scenes.ToArray();
-
         EditorSceneManager.SaveScene(scene, ScenePath);
 
         Debug.Log("NEXORA 3D Lobby Generated.");
@@ -95,7 +83,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
 
         Material material = new Material(shader);
         material.color = color;
-
         return material;
     }
 
@@ -108,9 +95,7 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         Color color)
     {
         GameObject obj = GameObject.CreatePrimitive(type);
-
         obj.name = name;
-
         obj.transform.SetParent(parent, false);
         obj.transform.localPosition = position;
         obj.transform.localScale = scale;
@@ -119,7 +104,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         renderer.material = Mat(color);
 
         Collider collider = obj.GetComponent<Collider>();
-
         if (collider != null)
             Object.DestroyImmediate(collider);
 
@@ -164,8 +148,7 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
 
         for (int i = -3; i <= 3; i++)
         {
-            Part("Lobby Light Pillar",
-                PrimitiveType.Cylinder, null,
+            Part("Lobby Light Pillar", PrimitiveType.Cylinder, null,
                 new Vector3(i * 3, 1.5f, 7),
                 new Vector3(0.12f, 1.5f, 0.12f),
                 new Color(0.05f, 0.55f, 0.95f));
@@ -175,7 +158,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
     static void CreateHuman()
     {
         GameObject root = new GameObject("NEXORA_Human_Player");
-
         root.transform.position = Vector3.zero;
 
         Color skin = new Color(0.65f, 0.39f, 0.25f);
@@ -316,7 +298,6 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
     static void CreateWeapon()
     {
         GameObject gun = new GameObject("NEXORA_Rifle");
-
         gun.transform.position = new Vector3(0.42f, 1.38f, 0.40f);
         gun.transform.rotation = Quaternion.Euler(0, 0, 90);
 
@@ -343,47 +324,36 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
     static void CreateCamera()
     {
         GameObject cameraObject = new GameObject("Main Camera");
-
         cameraObject.tag = "MainCamera";
 
         Camera cam = cameraObject.AddComponent<Camera>();
-
         cam.fieldOfView = 43;
         cam.nearClipPlane = 0.1f;
         cam.farClipPlane = 300;
         cam.backgroundColor = new Color(0.10f, 0.16f, 0.26f);
         cam.clearFlags = CameraClearFlags.SolidColor;
 
-        cameraObject.transform.position =
-            new Vector3(0, 2.7f, -7.5f);
-
-        cameraObject.transform.LookAt(
-            new Vector3(0, 1.45f, 0));
+        cameraObject.transform.position = new Vector3(0, 2.7f, -7.5f);
+        cameraObject.transform.LookAt(new Vector3(0, 1.45f, 0));
     }
 
     static void CreateLights()
     {
         GameObject sun = new GameObject("NEXORA Sun");
-
         Light light = sun.AddComponent<Light>();
 
         light.type = LightType.Directional;
         light.intensity = 1.35f;
         light.color = new Color(1f, 0.91f, 0.78f);
-
-        sun.transform.rotation =
-            Quaternion.Euler(45, -30, 0);
+        sun.transform.rotation = Quaternion.Euler(45, -30, 0);
 
         GameObject fill = new GameObject("NEXORA Fill Light");
-
         Light fillLight = fill.AddComponent<Light>();
 
         fillLight.type = LightType.Directional;
         fillLight.intensity = 0.45f;
         fillLight.color = new Color(0.45f, 0.65f, 1f);
-
-        fill.transform.rotation =
-            Quaternion.Euler(25, 140, 0);
+        fill.transform.rotation = Quaternion.Euler(25, 140, 0);
     }
 
     static void CreateLobbyUI()
@@ -395,17 +365,11 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
             typeof(GraphicRaycaster));
 
         Canvas canvas = canvasObject.GetComponent<Canvas>();
-
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
 
-        CanvasScaler scaler =
-            canvasObject.GetComponent<CanvasScaler>();
-
-        scaler.uiScaleMode =
-            CanvasScaler.ScaleMode.ScaleWithScreenSize;
-
-        scaler.referenceResolution =
-            new Vector2(1920, 1080);
+        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
 
         AddText(canvas.transform, "NEXORA",
             new Vector2(0.03f, 0.82f),
@@ -466,9 +430,7 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
 
         obj.transform.SetParent(parent, false);
 
-        RectTransform rect =
-            obj.GetComponent<RectTransform>();
-
+        RectTransform rect = obj.GetComponent<RectTransform>();
         rect.anchorMin = min;
         rect.anchorMax = max;
         rect.offsetMin = Vector2.zero;
@@ -493,20 +455,15 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
 
         obj.transform.SetParent(parent, false);
 
-        RectTransform rect =
-            obj.GetComponent<RectTransform>();
-
+        RectTransform rect = obj.GetComponent<RectTransform>();
         rect.anchorMin = min;
         rect.anchorMax = max;
         rect.offsetMin = Vector2.zero;
         rect.offsetMax = Vector2.zero;
 
         Text text = obj.GetComponent<Text>();
-
         text.text = value;
-        text.font =
-            Resources.GetBuiltinResource<Font>("Arial.ttf");
-
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         text.fontSize = size;
         text.fontStyle = FontStyle.Bold;
         text.color = color;
