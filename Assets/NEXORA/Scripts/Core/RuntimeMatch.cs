@@ -5,346 +5,186 @@ using UnityEngine.EventSystems;
 public class RuntimeMatch : MonoBehaviour
 {
     static RuntimeMatch instance;
-    bool running;
-    bool won;
     Transform player;
     Camera gameCamera;
-    Text statusText;
-    Text healthText;
+    WeaponController weapon;
+    PlayerHealth playerHealth;
+    Text infoText;
     Text ammoText;
-    Text zoneText;
-    PlayerHealth[] targets;
-    NEXORASafeZone safeZone;
-    WeaponController playerWeapon;
+    TrainingTarget[] targets;
+    float hudTimer;
 
     public static void BeginTraining()
     {
-        if (instance == null)
-            instance = FindObjectOfType<RuntimeMatch>();
-        if (instance != null)
-            instance.StartTraining();
+        if (instance == null) instance = FindObjectOfType<RuntimeMatch>();
+        if (instance != null) instance.BuildTrainingRange();
     }
 
     void Awake() { instance = this; }
 
-    void Start()
+    void BuildTrainingRange()
     {
-        if (instance == null) instance = this;
-    }
-
-    void StartTraining()
-    {
-        if (running) return;
-        running = true;
-        // Remove lobby-only objects and camera before creating the match.
-        foreach (GameObject root in gameObject.scene.GetRootGameObjects())
-            if (root != gameObject && root.GetComponent<EventSystem>() == null) Destroy(root);
+        if (player != null) return;
         MobileControls.Build();
-        BuildArena();
+        BuildEnvironment();
         BuildPlayer();
         BuildTargets();
-        BuildLootAndSafeZone();
         BuildHud();
-        Debug.Log("NEXORA Training match started.");
+        Debug.Log("NEXORA Offline Shooting Training initialized.");
     }
 
-    void BuildArena()
+    void BuildEnvironment()
     {
         RenderSettings.fog = true;
-        RenderSettings.fogColor = new Color(0.55f, 0.68f, 0.78f);
-        RenderSettings.fogDensity = 0.0025f;
+        RenderSettings.fogColor = new Color(.55f,.66f,.72f);
+        RenderSettings.fogDensity = .0018f;
         GameObject sun = new GameObject("Training Sun");
-        Light sunlight = sun.AddComponent<Light>();
-        sunlight.type = LightType.Directional;
-        sunlight.intensity = 1.25f;
-        sunlight.color = new Color(1f, 0.93f, 0.82f);
-        sun.transform.rotation = Quaternion.Euler(48f, -30f, 0f);
-        MakePrimitive(PrimitiveType.Plane, "Training Ground", new Vector3(0,-0.1f,0), new Vector3(12,1,12), new Color(0.20f,0.34f,0.19f));
-        MakePrimitive(PrimitiveType.Cube, "North Wall", new Vector3(0,1,48), new Vector3(100,2,1), new Color(0.28f,0.31f,0.34f));
-        MakePrimitive(PrimitiveType.Cube, "South Wall", new Vector3(0,1,-48), new Vector3(100,2,1), new Color(0.28f,0.31f,0.34f));
-        MakePrimitive(PrimitiveType.Cube, "East Wall", new Vector3(48,1,0), new Vector3(1,2,100), new Color(0.28f,0.31f,0.34f));
-        MakePrimitive(PrimitiveType.Cube, "West Wall", new Vector3(-48,1,0), new Vector3(1,2,100), new Color(0.28f,0.31f,0.34f));
-        for (int i=0;i<8;i++)
+        Light light = sun.AddComponent<Light>();
+        light.type = LightType.Directional;
+        light.intensity = 1.25f;
+        sun.transform.rotation = Quaternion.Euler(48,-30,0);
+        Make(PrimitiveType.Plane,"Training Ground",new Vector3(0,-.12f,0),new Vector3(12,1,12),new Color(.22f,.36f,.20f));
+        Color concrete = new Color(.38f,.40f,.40f);
+        Make(PrimitiveType.Cube,"North Boundary",new Vector3(0,1,49),new Vector3(100,2,1),concrete);
+        Make(PrimitiveType.Cube,"South Boundary",new Vector3(0,1,-49),new Vector3(100,2,1),concrete);
+        Make(PrimitiveType.Cube,"East Boundary",new Vector3(49,1,0),new Vector3(1,2,100),concrete);
+        Make(PrimitiveType.Cube,"West Boundary",new Vector3(-49,1,0),new Vector3(1,2,100),concrete);
+        // Training buildings and solid cover blocks.
+        for(int i=0;i<4;i++)
         {
-            float x = (i%4)*17f-25f;
-            float z = (i/4)*25f+8f;
-            MakePrimitive(PrimitiveType.Cube,"Training Building",new Vector3(x,1.5f,z),new Vector3(8,3,7),new Color(0.42f,0.38f,0.29f));
-            MakePrimitive(PrimitiveType.Cube,"Building Roof",new Vector3(x,3.15f,z),new Vector3(8.5f,0.3f,7.5f),new Color(0.16f,0.18f,0.20f));
+            float x=-27+i*18;
+            Make(PrimitiveType.Cube,"Training House",new Vector3(x,1.6f,19),new Vector3(10,3.2f,8),new Color(.57f,.49f,.36f));
+            Make(PrimitiveType.Cube,"House Roof",new Vector3(x,3.35f,19),new Vector3(10.5f,.35f,8.5f),new Color(.18f,.20f,.22f));
+            Make(PrimitiveType.Cube,"Cover Wall",new Vector3(x,1.1f,5),new Vector3(7,2.2f,1),new Color(.32f,.34f,.36f));
         }
-        for(int i=0;i<18;i++)
+        for(int i=0;i<12;i++)
         {
-            float x=Mathf.Sin(i*2.4f)*38f;
-            float z=Mathf.Cos(i*1.7f)*38f;
-            MakePrimitive(PrimitiveType.Cylinder,"Tree Trunk",new Vector3(x,1,z),new Vector3(.45f,2,.45f),new Color(.28f,.16f,.08f));
-            MakePrimitive(PrimitiveType.Sphere,"Tree Crown",new Vector3(x,3.2f,z),new Vector3(3,3,3),new Color(.08f,.28f,.11f));
+            float x=(i%4)*13f-19.5f;
+            float z= -27f+(i/4)*7f;
+            Make(PrimitiveType.Cube,"Practice Barricade",new Vector3(x,.8f,z),new Vector3(3.5f,1.6f,1.2f),new Color(.42f,.29f,.16f));
         }
+        for(int i=0;i<14;i++)
+        {
+            float x=Mathf.Sin(i*2.2f)*42f, z=Mathf.Cos(i*1.8f)*42f;
+            Make(PrimitiveType.Cylinder,"Tree Trunk",new Vector3(x,1,z),new Vector3(.35f,2,.35f),new Color(.28f,.16f,.08f));
+            Make(PrimitiveType.Sphere,"Tree Leaves",new Vector3(x,3,z),new Vector3(2.5f,3,2.5f),new Color(.08f,.27f,.10f));
+        }
+    }
+
+    GameObject Make(PrimitiveType type,string name,Vector3 pos,Vector3 scale,Color color)
+    {
+        GameObject o=GameObject.CreatePrimitive(type);
+        o.name=name; o.transform.position=pos; o.transform.localScale=scale;
+        o.GetComponent<Renderer>().material.color=color;
+        return o;
     }
 
     void BuildPlayer()
     {
-        GameObject hero = new GameObject("NEXORA Player");
-        hero.transform.position = new Vector3(0,0.1f,-8);
-        CharacterController controller = hero.AddComponent<CharacterController>();
-        controller.center = Vector3.up;
+        GameObject hero=new GameObject("NEXORA Training Soldier");
+        hero.transform.position=new Vector3(0,.1f,-12);
+        CharacterController cc=hero.AddComponent<CharacterController>();
+        cc.height=2f; cc.radius=.38f; cc.center=Vector3.up;
         hero.AddComponent<ThirdPersonMover>();
-        hero.AddComponent<PlayerHealth>();
-        WeaponController weapon = hero.AddComponent<WeaponController>();
-        playerWeapon = weapon;
-        CreatePlayerVisual(hero.transform);
-        player = hero.transform;
-
-        GameObject camObj = new GameObject("Main Camera");
-        camObj.tag = "MainCamera";
-        gameCamera = camObj.AddComponent<Camera>();
-        gameCamera.fieldOfView = 65;
-        weapon.aimCamera = gameCamera;
-        NEXORACamera follow = camObj.AddComponent<NEXORACamera>();
-        follow.target = player;
+        playerHealth=hero.AddComponent<PlayerHealth>();
+        weapon=hero.AddComponent<WeaponController>();
+        player=hero.transform;
+        CreateSoldierModel(player);
+        GameObject cam=new GameObject("Main Camera");
+        cam.tag="MainCamera";
+        gameCamera=cam.AddComponent<Camera>();
+        gameCamera.fieldOfView=65;
+        weapon.aimCamera=gameCamera;
+        NEXORACamera follow=cam.AddComponent<NEXORACamera>();
+        follow.target=player;
     }
 
-    GameObject VisualPart(Transform parent, PrimitiveType type, string name, Vector3 localPosition, Vector3 localScale, Color color)
+    void CreateSoldierModel(Transform p)
     {
-        GameObject part = GameObject.CreatePrimitive(type);
-        part.name = name;
-        part.transform.SetParent(parent, false);
-        part.transform.localPosition = localPosition;
-        part.transform.localScale = localScale;
-        Renderer renderer = part.GetComponent<Renderer>();
-        renderer.material.color = color;
-        Collider collider = part.GetComponent<Collider>();
-        if (collider != null) Destroy(collider);
-        return part;
+        Color dark=new Color(.035f,.07f,.10f), vest=new Color(.12f,.24f,.29f), skin=new Color(.62f,.39f,.27f);
+        Part(p,PrimitiveType.Capsule,"Soldier Body",new Vector3(0,1.35f,0),new Vector3(.68f,.52f,.38f),vest);
+        Part(p,PrimitiveType.Sphere,"Soldier Head",new Vector3(0,2.12f,0),new Vector3(.34f,.40f,.32f),skin);
+        Part(p,PrimitiveType.Sphere,"Combat Helmet",new Vector3(0,2.34f,0),new Vector3(.40f,.22f,.37f),dark);
+        Part(p,PrimitiveType.Cube,"Chest Armor",new Vector3(0,1.48f,.20f),new Vector3(.50f,.38f,.05f),dark);
+        Part(p,PrimitiveType.Cube,"Backpack",new Vector3(0,1.42f,-.27f),new Vector3(.46f,.55f,.22f),dark);
+        Part(p,PrimitiveType.Capsule,"Left Arm",new Vector3(-.40f,1.40f,.12f),new Vector3(.16f,.39f,.16f),vest);
+        Part(p,PrimitiveType.Capsule,"Right Arm",new Vector3(.40f,1.40f,.22f),new Vector3(.16f,.39f,.16f),vest);
+        Part(p,PrimitiveType.Capsule,"Left Leg",new Vector3(-.17f,.53f,0),new Vector3(.19f,.43f,.20f),dark);
+        Part(p,PrimitiveType.Capsule,"Right Leg",new Vector3(.17f,.53f,0),new Vector3(.19f,.43f,.20f),dark);
+        Part(p,PrimitiveType.Cube,"Rifle",new Vector3(.25f,1.25f,.48f),new Vector3(.12f,.12f,.75f),new Color(.025f,.03f,.035f));
+        Part(p,PrimitiveType.Cylinder,"Rifle Barrel",new Vector3(.25f,1.25f,.90f),new Vector3(.035f,.25f,.035f),dark).transform.localRotation=Quaternion.Euler(90,0,0);
     }
 
-    void CreatePlayerVisual(Transform parent)
+    void Part(Transform p,PrimitiveType type,string name,Vector3 pos,Vector3 scale,Color color)
     {
-        Color uniform = new Color(0.035f, 0.075f, 0.12f);
-        Color armor = new Color(0.10f, 0.22f, 0.29f);
-        Color skin = new Color(0.68f, 0.43f, 0.29f);
-        Color trim = new Color(0.95f, 0.58f, 0.08f);
-        Color black = new Color(0.018f, 0.025f, 0.035f);
-
-        VisualPart(parent, PrimitiveType.Capsule, "NEXORA Soldier Torso", new Vector3(0, 1.42f, 0), new Vector3(0.72f, 0.53f, 0.40f), armor);
-        VisualPart(parent, PrimitiveType.Sphere, "NEXORA Soldier Head", new Vector3(0, 2.18f, 0), new Vector3(0.34f, 0.40f, 0.32f), skin);
-        VisualPart(parent, PrimitiveType.Sphere, "NEXORA Soldier Helmet", new Vector3(0, 2.39f, -0.015f), new Vector3(0.39f, 0.22f, 0.36f), uniform);
-        VisualPart(parent, PrimitiveType.Cube, "NEXORA Helmet Visor", new Vector3(0, 2.25f, 0.27f), new Vector3(0.43f, 0.075f, 0.055f), black);
-        VisualPart(parent, PrimitiveType.Cube, "NEXORA Chest Plate", new Vector3(0, 1.52f, 0.205f), new Vector3(0.48f, 0.38f, 0.045f), uniform);
-        VisualPart(parent, PrimitiveType.Cube, "NEXORA Chest Insignia", new Vector3(0.16f, 1.60f, 0.24f), new Vector3(0.10f, 0.12f, 0.025f), trim);
-        VisualPart(parent, PrimitiveType.Cube, "NEXORA Belt", new Vector3(0, 1.02f, 0), new Vector3(0.57f, 0.14f, 0.38f), black);
-
-        VisualPart(parent, PrimitiveType.Capsule, "NEXORA Left Leg", new Vector3(-0.18f, 0.57f, 0), new Vector3(0.22f, 0.48f, 0.23f), uniform);
-        VisualPart(parent, PrimitiveType.Capsule, "NEXORA Right Leg", new Vector3(0.18f, 0.57f, 0), new Vector3(0.22f, 0.48f, 0.23f), uniform);
-        VisualPart(parent, PrimitiveType.Cube, "NEXORA Left Boot", new Vector3(-0.18f, 0.12f, 0.08f), new Vector3(0.25f, 0.18f, 0.38f), black);
-        VisualPart(parent, PrimitiveType.Cube, "NEXORA Right Boot", new Vector3(0.18f, 0.12f, 0.08f), new Vector3(0.25f, 0.18f, 0.38f), black);
-
-        GameObject leftArm = VisualPart(parent, PrimitiveType.Capsule, "NEXORA Left Arm", new Vector3(-0.43f, 1.48f, 0.10f), new Vector3(0.17f, 0.42f, 0.18f), armor);
-        leftArm.transform.localRotation = Quaternion.Euler(0, 0, -18);
-        GameObject rightArm = VisualPart(parent, PrimitiveType.Capsule, "NEXORA Right Arm", new Vector3(0.43f, 1.48f, 0.20f), new Vector3(0.17f, 0.42f, 0.18f), armor);
-        rightArm.transform.localRotation = Quaternion.Euler(0, 0, 18);
-        VisualPart(parent, PrimitiveType.Sphere, "NEXORA Left Glove", new Vector3(-0.43f, 1.13f, 0.22f), new Vector3(0.15f, 0.13f, 0.15f), black);
-        VisualPart(parent, PrimitiveType.Sphere, "NEXORA Right Glove", new Vector3(0.43f, 1.13f, 0.33f), new Vector3(0.15f, 0.13f, 0.15f), black);
-
-        VisualPart(parent, PrimitiveType.Cube, "NEXORA Backpack", new Vector3(0, 1.48f, -0.28f), new Vector3(0.48f, 0.58f, 0.22f), uniform);
-        VisualPart(parent, PrimitiveType.Cube, "NEXORA Rifle Body", new Vector3(0.28f, 1.30f, 0.48f), new Vector3(0.12f, 0.12f, 0.76f), black);
-        VisualPart(parent, PrimitiveType.Cylinder, "NEXORA Rifle Barrel", new Vector3(0.28f, 1.30f, 0.91f), new Vector3(0.035f, 0.28f, 0.035f), black).transform.localRotation = Quaternion.Euler(90, 0, 0);
-        VisualPart(parent, PrimitiveType.Cube, "NEXORA Rifle Stock", new Vector3(0.28f, 1.30f, 0.08f), new Vector3(0.15f, 0.16f, 0.22f), uniform);
+        GameObject o=Make(type,name,p.TransformPoint(pos),scale,color);
+        o.transform.SetParent(p,true);
+        Collider c=o.GetComponent<Collider>();
+        if(c!=null) Destroy(c);
     }
 
     void BuildTargets()
     {
-        targets = new PlayerHealth[5];
-        Vector3[] positions = {
-            new Vector3(-12,0,12), new Vector3(12,0,18),
-            new Vector3(-24,0,30), new Vector3(24,0,34),
-            new Vector3(0,0,40)
-        };
-        for(int i=0;i<positions.Length;i++)
+        Vector3[] spots={new Vector3(-16,0,12),new Vector3(-8,0,28),new Vector3(0,0,36),new Vector3(8,0,28),new Vector3(16,0,12),new Vector3(0,0,45)};
+        targets=new TrainingTarget[spots.Length];
+        for(int i=0;i<spots.Length;i++)
         {
-            GameObject enemy = new GameObject("NEXORA Enemy Soldier " + (i+1));
-            enemy.transform.position = positions[i];
-            CapsuleCollider collider = enemy.AddComponent<CapsuleCollider>();
-            collider.height = 2f;
-            collider.radius = 0.42f;
-            collider.center = Vector3.up;
-            CreateEnemyVisual(enemy.transform);
-            targets[i] = enemy.AddComponent<PlayerHealth>();
-            targets[i].maxHealth = 100;
-            targets[i].health = 100;
-            BotTrainingAI bot = enemy.AddComponent<BotTrainingAI>();
-            bot.target = player;
-            bot.health = targets[i];
-        }
-    }
-
-    void CreateEnemyVisual(Transform parent)
-    {
-        Color armor = new Color(0.24f, 0.055f, 0.045f);
-        Color dark = new Color(0.045f, 0.035f, 0.04f);
-        Color skin = new Color(0.48f, 0.29f, 0.20f);
-        Color accent = new Color(0.92f, 0.22f, 0.08f);
-        VisualPart(parent, PrimitiveType.Capsule, "Enemy Combat Vest", new Vector3(0, 1.42f, 0), new Vector3(0.70f, 0.52f, 0.40f), armor);
-        VisualPart(parent, PrimitiveType.Sphere, "Enemy Head", new Vector3(0, 2.17f, 0), new Vector3(0.33f, 0.39f, 0.31f), skin);
-        VisualPart(parent, PrimitiveType.Sphere, "Enemy Helmet", new Vector3(0, 2.38f, -0.01f), new Vector3(0.39f, 0.22f, 0.36f), dark);
-        VisualPart(parent, PrimitiveType.Cube, "Enemy Face Visor", new Vector3(0, 2.24f, 0.26f), new Vector3(0.42f, 0.07f, 0.05f), accent);
-        VisualPart(parent, PrimitiveType.Capsule, "Enemy Left Leg", new Vector3(-0.17f, 0.55f, 0), new Vector3(0.22f, 0.47f, 0.22f), dark);
-        VisualPart(parent, PrimitiveType.Capsule, "Enemy Right Leg", new Vector3(0.17f, 0.55f, 0), new Vector3(0.22f, 0.47f, 0.22f), dark);
-        GameObject leftArm = VisualPart(parent, PrimitiveType.Capsule, "Enemy Left Arm", new Vector3(-0.42f, 1.45f, 0.12f), new Vector3(0.16f, 0.40f, 0.17f), armor);
-        leftArm.transform.localRotation = Quaternion.Euler(0, 0, -16);
-        GameObject rightArm = VisualPart(parent, PrimitiveType.Capsule, "Enemy Right Arm", new Vector3(0.42f, 1.45f, 0.18f), new Vector3(0.16f, 0.40f, 0.17f), armor);
-        rightArm.transform.localRotation = Quaternion.Euler(0, 0, 16);
-        VisualPart(parent, PrimitiveType.Cube, "Enemy Backpack", new Vector3(0, 1.48f, -0.28f), new Vector3(0.46f, 0.54f, 0.20f), dark);
-        VisualPart(parent, PrimitiveType.Cube, "Enemy Rifle", new Vector3(0.28f, 1.28f, 0.44f), new Vector3(0.12f, 0.12f, 0.74f), dark);
-        VisualPart(parent, PrimitiveType.Cylinder, "Enemy Rifle Barrel", new Vector3(0.28f, 1.28f, 0.88f), new Vector3(0.035f, 0.25f, 0.035f), dark).transform.localRotation = Quaternion.Euler(90, 0, 0);
-    }
-
-    void BuildLootAndSafeZone()
-    {
-        GameObject zoneObject = new GameObject("NEXORA Safe Zone");
-        safeZone = zoneObject.AddComponent<NEXORASafeZone>();
-        safeZone.target = player;
-        safeZone.startRadius = 44f;
-        safeZone.endRadius = 10f;
-        safeZone.shrinkDelay = 18f;
-        safeZone.shrinkDuration = 180f;
-
-        Vector3[] lootPositions = {
-            new Vector3(-6f, 0.45f, 3f), new Vector3(7f, 0.45f, 7f),
-            new Vector3(-17f, 0.45f, 20f), new Vector3(18f, 0.45f, 25f),
-            new Vector3(0f, 0.45f, 32f), new Vector3(27f, 0.45f, -12f)
-        };
-        for (int i = 0; i < lootPositions.Length; i++)
-        {
-            bool medkit = (i % 2 == 0);
-            GameObject pickup = GameObject.CreatePrimitive(medkit ? PrimitiveType.Cube : PrimitiveType.Sphere);
-            pickup.name = medkit ? "NEXORA Medkit Pickup" : "NEXORA Ammo Pickup";
-            pickup.transform.position = lootPositions[i];
-            pickup.transform.localScale = medkit ? new Vector3(0.75f, 0.5f, 0.75f) : new Vector3(0.62f, 0.62f, 0.62f);
-            pickup.GetComponent<Renderer>().material.color = medkit ? new Color(0.1f, 0.85f, 0.35f) : new Color(1f, 0.72f, 0.08f);
-            Destroy(pickup.GetComponent<Collider>());
-            NEXORALootPickup loot = pickup.AddComponent<NEXORALootPickup>();
-            loot.player = player;
-            loot.weapon = playerWeapon;
-            loot.isMedkit = medkit;
+            GameObject root=new GameObject("Practice Target "+(i+1));
+            root.transform.position=spots[i];
+            CapsuleCollider col=root.AddComponent<CapsuleCollider>();
+            col.height=2f; col.radius=.42f; col.center=Vector3.up;
+            PlayerHealth hp=root.AddComponent<PlayerHealth>();
+            hp.maxHealth=100; hp.health=100;
+            TrainingTarget target=root.AddComponent<TrainingTarget>();
+            target.health=hp;
+            target.label="TARGET "+(i+1);
+            GameObject torso=Make(PrimitiveType.Capsule,"Target Body",root.transform.position+Vector3.up*1.05f,new Vector3(.65f,.52f,.35f),new Color(.78f,.12f,.08f));
+            torso.transform.SetParent(root.transform,true); Destroy(torso.GetComponent<Collider>());
+            GameObject head=Make(PrimitiveType.Sphere,"Target Head",root.transform.position+Vector3.up*2.0f,new Vector3(.34f,.34f,.34f),new Color(.95f,.68f,.35f));
+            head.transform.SetParent(root.transform,true); Destroy(head.GetComponent<Collider>());
+            targets[i]=target;
         }
     }
 
     void BuildHud()
     {
-        GameObject canvasObject = new GameObject("NEXORA Match HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
-        Canvas canvas=canvasObject.GetComponent<Canvas>();
-        canvas.renderMode=RenderMode.ScreenSpaceOverlay;
-        CanvasScaler scaler=canvasObject.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution=new Vector2(1920,1080);
-        if(FindObjectOfType<EventSystem>()==null)
-            new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
-        statusText=MakeHudText(canvas.transform,"NEXORA TRAINING  |  ENEMIES: 5",new Vector2(.02f,.91f),new Vector2(.58f,.99f),30,Color.white);
-        healthText=MakeHudText(canvas.transform,"HP: 100",new Vector2(.02f,.84f),new Vector2(.25f,.91f),26,new Color(0.4f,1f,0.5f));
-        ammoText=MakeHudText(canvas.transform,"AMMO: 30 / 120",new Vector2(.78f,.91f),new Vector2(.98f,.99f),27,Color.white);
-        zoneText=MakeHudText(canvas.transform,"SAFE ZONE: 44m",new Vector2(.40f,.91f),new Vector2(.72f,.99f),24,new Color(0.35f,0.85f,1f));
-        MakeHudText(canvas.transform,"MOVE  |  AIM  |  FIRE  |  SCOPE  |  RELOAD  |  COLLECT MEDKITS & AMMO",new Vector2(.02f,.02f),new Vector2(.72f,.09f),19,Color.white);
-        MakeHudText(canvas.transform,"+",new Vector2(.485f,.485f),new Vector2(.515f,.535f),42,Color.white);
+        GameObject go=new GameObject("Training HUD",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+        Canvas canvas=go.GetComponent<Canvas>(); canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+        CanvasScaler scaler=go.GetComponent<CanvasScaler>(); scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution=new Vector2(1920,1080);
+        if(FindObjectOfType<EventSystem>()==null) new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
+        infoText=HudText(canvas.transform,"NEXORA  |  OFFLINE SHOOTING TRAINING",new Vector2(.02f,.91f),new Vector2(.65f,.99f),28,Color.white);
+        ammoText=HudText(canvas.transform,"AMMO 30 / 120",new Vector2(.77f,.91f),new Vector2(.98f,.99f),28,Color.white);
+        HudText(canvas.transform,"AIM  •  FIRE  •  SCOPE  •  RELOAD",new Vector2(.32f,.02f),new Vector2(.68f,.09f),22,Color.white);
+        HudText(canvas.transform,"+",new Vector2(.485f,.485f),new Vector2(.515f,.535f),42,Color.white);
     }
 
-    Text MakeHudText(Transform parent,string value,Vector2 min,Vector2 max,int size,Color color)
+    Text HudText(Transform parent,string value,Vector2 min,Vector2 max,int size,Color color)
     {
-        GameObject go=new GameObject("HUD Text",typeof(RectTransform),typeof(Text));
-        go.transform.SetParent(parent,false);
-        RectTransform r=go.GetComponent<RectTransform>();
-        r.anchorMin=min;r.anchorMax=max;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;
-        Text t=go.GetComponent<Text>();
-        t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        t.text=value;t.fontSize=size;t.fontStyle=FontStyle.Bold;t.color=color;
-        t.alignment=TextAnchor.MiddleLeft;t.resizeTextForBestFit=true;
+        GameObject o=new GameObject("HUD Text",typeof(RectTransform),typeof(Text)); o.transform.SetParent(parent,false);
+        RectTransform r=o.GetComponent<RectTransform>(); r.anchorMin=min;r.anchorMax=max;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;
+        Text t=o.GetComponent<Text>();t.text=value;t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");t.fontSize=size;t.color=color;t.alignment=TextAnchor.MiddleCenter;t.fontStyle=FontStyle.Bold;
         return t;
     }
 
-    GameObject MakePrimitive(PrimitiveType type,string name,Vector3 pos,Vector3 scale,Color color)
-    {
-        GameObject go=GameObject.CreatePrimitive(type);
-        go.name=name;go.transform.position=pos;go.transform.localScale=scale;
-        go.GetComponent<Renderer>().material.color=color;
-        return go;
-    }
-
     void Update()
     {
-        if(!running || won || targets==null) return;
-        int alive=0;
-        foreach(PlayerHealth target in targets)
-            if(target!=null && target.health>0) alive++;
-        if(statusText!=null) statusText.text="NEXORA TRAINING  |  ENEMIES: "+alive+" / "+targets.Length;
-        PlayerHealth playerHealth = player != null ? player.GetComponent<PlayerHealth>() : null;
-        if (playerHealth != null && healthText != null) healthText.text = "HP: " + Mathf.CeilToInt(playerHealth.health);
-        if (playerWeapon != null && ammoText != null)
-            ammoText.text = "AMMO: " + playerWeapon.AmmoInMagazine + " / " + playerWeapon.ReserveAmmo + (playerWeapon.IsScoped ? "  [SCOPE]" : "");
-        if (safeZone != null && zoneText != null)
-            zoneText.text = "SAFE ZONE: " + Mathf.CeilToInt(safeZone.CurrentRadius) + "m";
-        if (playerHealth != null && playerHealth.health <= 0)
-        {
-            won = true;
-            statusText.text = "ELIMINATED";
-            return;
-        }
-        if(alive==0)
-        {
-            won=true;
-            statusText.text="BOOYAH!  TRAINING CLEARED";
-            Debug.Log("NEXORA BOOYAH - training targets eliminated.");
-        }
+        if(player==null)return;
+        hudTimer+=Time.deltaTime;
+        if(hudTimer<.12f)return;
+        hudTimer=0;
+        int hits=0;
+        if(targets!=null) foreach(TrainingTarget t in targets) if(t!=null && t.health!=null && t.health.health<=0) hits++;
+        if(infoText) infoText.text="NEXORA  |  TRAINING  |  TARGETS HIT: "+hits+"/"+(targets==null?0:targets.Length)+"  |  HP: "+Mathf.CeilToInt(playerHealth.health);
+        if(ammoText && weapon) ammoText.text="AMMO "+weapon.AmmoInMagazine+" / "+weapon.ReserveAmmo;
     }
 }
 
-public class NEXORACamera : MonoBehaviour
+public class TrainingTarget : MonoBehaviour
 {
-    public Transform target;
-    float yaw;
-    float pitch=12f;
-    void LateUpdate()
-    {
-        if(target==null) return;
-        Vector2 look=MobileControls.ConsumeLook();
-#if UNITY_EDITOR || UNITY_STANDALONE
-        look+=new Vector2(Input.GetAxis("Mouse X"),Input.GetAxis("Mouse Y"))*.5f;
-#endif
-        yaw+=look.x*2.2f;
-        pitch=Mathf.Clamp(pitch-look.y*1.8f,-5f,55f);
-        Quaternion rotation=Quaternion.Euler(pitch,yaw,0);
-        Vector3 desired=target.position+Vector3.up*2.1f-rotation*Vector3.forward*5.5f;
-        transform.position=Vector3.Lerp(transform.position,desired,12f*Time.deltaTime);
-        transform.rotation=rotation;
-    }
-}
-
-
-public class BotTrainingAI : MonoBehaviour
-{
-    public Transform target;
     public PlayerHealth health;
-    public float moveSpeed = 2.2f;
-    public float attackRange = 8f;
-    public float attackDamage = 5f;
-    float nextAttack;
-
+    public string label;
     void Update()
     {
-        if (health == null || health.health <= 0 || target == null) return;
-        PlayerHealth playerHealth = target.GetComponent<PlayerHealth>();
-        if (playerHealth == null || playerHealth.health <= 0) return;
-        Vector3 delta = target.position - transform.position;
-        delta.y = 0;
-        float distance = delta.magnitude;
-        if (distance > attackRange)
-        {
-            Vector3 direction = delta.normalized;
-            transform.position += direction * moveSpeed * Time.deltaTime;
-            if (direction.sqrMagnitude > 0.01f)
-                transform.rotation = Quaternion.LookRotation(direction);
-        }
-        else if (Time.time >= nextAttack)
-        {
-            nextAttack = Time.time + 1.1f;
-            playerHealth.TakeDamage(attackDamage);
-        }
+        if(health!=null && health.IsDead) transform.localScale=Vector3.one*.82f;
     }
 }
