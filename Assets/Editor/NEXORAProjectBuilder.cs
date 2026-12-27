@@ -32,7 +32,7 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         EnsureScene();
     }
 
-    [MenuItem("NEXORA/Generate Lobby")]
+    [MenuItem("NEXORA/Generate Offline Training Scene")]
     public static void EnsureScene()
     {
         PlayerSettings.productName = "NEXORA";
@@ -50,8 +50,14 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
             ? EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single)
             : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-        foreach (GameObject obj in scene.GetRootGameObjects())
-            Object.DestroyImmediate(obj);
+        // Preserve existing scene objects. Only add the required bootstrap
+        // components when they are missing, so repeated build callbacks do not
+        // erase valid scene content or create duplicate EventSystems.
+        GameObject[] roots = scene.GetRootGameObjects();
+        bool hasBootstrap = roots.Any(root =>
+            root.GetComponentInChildren<BattleSurvival2D>(true) != null);
+        bool hasEventSystem = roots.Any(root =>
+            root.GetComponentInChildren<EventSystem>(true) != null);
 
         RenderSettings.ambientLight = new Color(0.65f, 0.72f, 0.82f);
         RenderSettings.fog = true;
@@ -60,8 +66,11 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
 
         gameFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-        new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-        new GameObject("NEXORA 2D Battle Survival").AddComponent<BattleSurvival2D>();
+        if (!hasEventSystem)
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+
+        if (!hasBootstrap)
+            new GameObject("NEXORA Offline Training Bootstrap").AddComponent<BattleSurvival2D>();
 
         var scenes = EditorBuildSettings.scenes.ToList();
         int index = scenes.FindIndex(s => s.path == ScenePath);
@@ -73,7 +82,7 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         EditorBuildSettings.scenes = scenes.ToArray();
         EditorSceneManager.SaveScene(scene, ScenePath);
 
-        Debug.Log("NEXORA Lobby V3 Generated Successfully");
+        Debug.Log("NEXORA Offline Training Scene prepared successfully.");
     }
 
     static Material MaterialColor(Color color)
