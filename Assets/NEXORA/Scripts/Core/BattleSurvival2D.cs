@@ -166,8 +166,10 @@ public class BattleSurvival2D : MonoBehaviour
 
     void BuildHud()
     {
-        hudRoot = new GameObject("HUD");
+        hudRoot = new GameObject("HUD", typeof(RectTransform));
         hudRoot.transform.SetParent(canvas.transform,false);
+        RectTransform hudRect=hudRoot.GetComponent<RectTransform>();
+        hudRect.anchorMin=Vector2.zero;hudRect.anchorMax=Vector2.one;hudRect.offsetMin=Vector2.zero;hudRect.offsetMax=Vector2.zero;
         statusText=Label(hudRoot.transform,"",new Vector2(.02f,.90f),new Vector2(.40f,.99f),28,Color.white,TextAnchor.MiddleLeft);
         hpText=Label(hudRoot.transform,"HP 100",new Vector2(.02f,.82f),new Vector2(.22f,.90f),28,new Color(.3f,1f,.5f),TextAnchor.MiddleLeft);
         waveText=Label(hudRoot.transform,"WAVE 1",new Vector2(.43f,.90f),new Vector2(.60f,.99f),28,Color.yellow,TextAnchor.MiddleCenter);
