@@ -35,6 +35,9 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
     [MenuItem("NEXORA/Generate Lobby")]
     public static void EnsureScene()
     {
+        PlayerSettings.productName = "NEXORA";
+        PlayerSettings.companyName = "NEXORA Studio";
+        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.nexora.battleroyale");
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.allowedAutorotateToLandscapeLeft = true;
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
