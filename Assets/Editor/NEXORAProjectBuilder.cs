@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.Build;
@@ -62,6 +63,7 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         CreateCamera();
         CreateLights();
         CreateLobbyUI();
+        new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
         new GameObject("NEXORA Runtime Match").AddComponent<RuntimeMatch>();
 
         var scenes = EditorBuildSettings.scenes.ToList();
