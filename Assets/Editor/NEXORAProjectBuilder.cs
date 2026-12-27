@@ -62,6 +62,7 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
         CreateCamera();
         CreateLights();
         CreateLobbyUI();
+        new GameObject("NEXORA Runtime Match").AddComponent<RuntimeMatch>();
 
         var scenes = EditorBuildSettings.scenes.ToList();
         int index = scenes.FindIndex(s => s.path == ScenePath);
@@ -612,7 +613,10 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
 
         button.onClick.AddListener(() =>
         {
-            Debug.Log("NEXORA Menu Selected: " + value);
+            if (value == "START")
+                RuntimeMatch.BeginTraining();
+            else
+                Debug.Log("NEXORA Menu Selected: " + value);
         });
     }
 }
