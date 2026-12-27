@@ -8,6 +8,13 @@ namespace NEXORA.UI
         public ThirdPersonMover mover;
         public FollowCamera followCamera;
         public WeaponController weapon;
+        public bool isFiringHeld;
+
+        void Update()
+        {
+            if (isFiringHeld && weapon != null)
+                weapon.TryFire();
+        }
 
         public void SetMoveInput(Vector2 input)
         {
@@ -27,6 +34,16 @@ namespace NEXORA.UI
         public void PressFire()
         {
             if (weapon != null) weapon.TryFire();
+        }
+
+        public void SetFiringHeld(bool held)
+        {
+            isFiringHeld = held;
+        }
+
+        public void PressReload()
+        {
+            if (weapon != null) weapon.Reload();
         }
     }
 }
