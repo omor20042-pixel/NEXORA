@@ -59,12 +59,16 @@ public class WeaponController : MonoBehaviour
     void Shoot()
     {
         if (!aimCamera) return;
-        RaycastHit hit;
-        if (Physics.Raycast(aimCamera.transform.position, aimCamera.transform.forward, out hit, range))
+        RaycastHit[] hits = Physics.RaycastAll(aimCamera.transform.position, aimCamera.transform.forward, range);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        foreach (RaycastHit hit in hits)
         {
+            Transform hitTransform = hit.collider.transform;
+            if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
             PlayerHealth health = hit.collider.GetComponentInParent<PlayerHealth>();
             if (health != null && health != GetComponent<PlayerHealth>()) health.TakeDamage(damage);
             Debug.DrawLine(aimCamera.transform.position, hit.point, Color.red, 0.35f);
+            break;
         }
     }
 }
