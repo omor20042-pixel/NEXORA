@@ -28,6 +28,7 @@ public class BattleSurvival2D : MonoBehaviour
         Application.targetFrameRate = 60;
         foreach (GameObject root in gameObject.scene.GetRootGameObjects())
             if (root != gameObject) Destroy(root);
+        new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
         MakeSprites();
         BuildCamera();
         BuildCanvas();
