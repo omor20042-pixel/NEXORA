@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using NEXORA.Player;
 
 namespace NEXORA.UI
