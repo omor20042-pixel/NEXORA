@@ -1,5 +1,5 @@
 using UnityEngine;
-using NEXORA.Player;
+using NEXORA.Core;
 
 namespace NEXORA.Player
 {
@@ -12,26 +12,31 @@ namespace NEXORA.Player
         public int magazineSize = 30;
         public LayerMask hitMask = ~0;
 
-        private int ammo;
+        public int CurrentAmmo { get; private set; }
         private float nextShotTime;
 
         void Awake()
         {
-            ammo = magazineSize;
+            CurrentAmmo = magazineSize;
             if (aimCamera == null) aimCamera = Camera.main;
+        }
+
+        public void Reload()
+        {
+            CurrentAmmo = magazineSize;
         }
 
         public void TryFire()
         {
             if (Time.time < nextShotTime) return;
-            if (ammo <= 0)
+            if (CurrentAmmo <= 0)
             {
-                ammo = magazineSize;
+                Reload();
                 return;
             }
 
             nextShotTime = Time.time + fireCooldown;
-            ammo--;
+            CurrentAmmo--;
 
             if (aimCamera == null) return;
             Ray ray = aimCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
@@ -40,12 +45,23 @@ namespace NEXORA.Player
 
             foreach (var hit in hits)
             {
-                if (hit.transform.root == transform.root) continue; // নিজের কোলাইডার এড়িয়ে যাবে
+                if (hit.transform.root == transform.root) continue;
+
+                TargetDummy dummy = hit.collider.GetComponentInParent<TargetDummy>();
+                if (dummy != null)
+                {
+                    if (dummy.TakeDamage(damage) && MatchManager.Instance != null)
+                        MatchManager.Instance.AddKill();
+                    break;
+                }
+
                 PlayerHealth hp = hit.collider.GetComponentInParent<PlayerHealth>();
                 if (hp != null)
                 {
                     hp.TakeDamage(damage);
+                    break;
                 }
+
                 break;
             }
         }
