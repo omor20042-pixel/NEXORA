@@ -84,13 +84,7 @@ public class RuntimeMatch : MonoBehaviour
         hero.AddComponent<ThirdPersonMover>();
         hero.AddComponent<PlayerHealth>();
         WeaponController weapon = hero.AddComponent<WeaponController>();
-        GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        body.name = "Player Visual";
-        body.transform.SetParent(hero.transform,false);
-        body.transform.localPosition = new Vector3(0,1,0);
-        body.transform.localScale = new Vector3(.75f,1f,.75f);
-        Destroy(body.GetComponent<Collider>());
-        body.GetComponent<Renderer>().material.color = new Color(.04f,.12f,.22f);
+        CreatePlayerVisual(hero.transform);
         player = hero.transform;
 
         GameObject camObj = new GameObject("Main Camera");
@@ -100,6 +94,54 @@ public class RuntimeMatch : MonoBehaviour
         weapon.aimCamera = gameCamera;
         NEXORACamera follow = camObj.AddComponent<NEXORACamera>();
         follow.target = player;
+    }
+
+    GameObject VisualPart(Transform parent, PrimitiveType type, string name, Vector3 localPosition, Vector3 localScale, Color color)
+    {
+        GameObject part = GameObject.CreatePrimitive(type);
+        part.name = name;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localScale = localScale;
+        Renderer renderer = part.GetComponent<Renderer>();
+        renderer.material.color = color;
+        Collider collider = part.GetComponent<Collider>();
+        if (collider != null) Destroy(collider);
+        return part;
+    }
+
+    void CreatePlayerVisual(Transform parent)
+    {
+        Color uniform = new Color(0.035f, 0.075f, 0.12f);
+        Color armor = new Color(0.10f, 0.22f, 0.29f);
+        Color skin = new Color(0.68f, 0.43f, 0.29f);
+        Color trim = new Color(0.95f, 0.58f, 0.08f);
+        Color black = new Color(0.018f, 0.025f, 0.035f);
+
+        VisualPart(parent, PrimitiveType.Capsule, "NEXORA Soldier Torso", new Vector3(0, 1.42f, 0), new Vector3(0.72f, 0.53f, 0.40f), armor);
+        VisualPart(parent, PrimitiveType.Sphere, "NEXORA Soldier Head", new Vector3(0, 2.18f, 0), new Vector3(0.34f, 0.40f, 0.32f), skin);
+        VisualPart(parent, PrimitiveType.Sphere, "NEXORA Soldier Helmet", new Vector3(0, 2.39f, -0.015f), new Vector3(0.39f, 0.22f, 0.36f), uniform);
+        VisualPart(parent, PrimitiveType.Cube, "NEXORA Helmet Visor", new Vector3(0, 2.25f, 0.27f), new Vector3(0.43f, 0.075f, 0.055f), black);
+        VisualPart(parent, PrimitiveType.Cube, "NEXORA Chest Plate", new Vector3(0, 1.52f, 0.205f), new Vector3(0.48f, 0.38f, 0.045f), uniform);
+        VisualPart(parent, PrimitiveType.Cube, "NEXORA Chest Insignia", new Vector3(0.16f, 1.60f, 0.24f), new Vector3(0.10f, 0.12f, 0.025f), trim);
+        VisualPart(parent, PrimitiveType.Cube, "NEXORA Belt", new Vector3(0, 1.02f, 0), new Vector3(0.57f, 0.14f, 0.38f), black);
+
+        VisualPart(parent, PrimitiveType.Capsule, "NEXORA Left Leg", new Vector3(-0.18f, 0.57f, 0), new Vector3(0.22f, 0.48f, 0.23f), uniform);
+        VisualPart(parent, PrimitiveType.Capsule, "NEXORA Right Leg", new Vector3(0.18f, 0.57f, 0), new Vector3(0.22f, 0.48f, 0.23f), uniform);
+        VisualPart(parent, PrimitiveType.Cube, "NEXORA Left Boot", new Vector3(-0.18f, 0.12f, 0.08f), new Vector3(0.25f, 0.18f, 0.38f), black);
+        VisualPart(parent, PrimitiveType.Cube, "NEXORA Right Boot", new Vector3(0.18f, 0.12f, 0.08f), new Vector3(0.25f, 0.18f, 0.38f), black);
+
+        GameObject leftArm = VisualPart(parent, PrimitiveType.Capsule, "NEXORA Left Arm", new Vector3(-0.43f, 1.48f, 0.10f), new Vector3(0.17f, 0.42f, 0.18f), armor);
+        leftArm.transform.localRotation = Quaternion.Euler(0, 0, -18);
+        GameObject rightArm = VisualPart(parent, PrimitiveType.Capsule, "NEXORA Right Arm", new Vector3(0.43f, 1.48f, 0.20f), new Vector3(0.17f, 0.42f, 0.18f), armor);
+        rightArm.transform.localRotation = Quaternion.Euler(0, 0, 18);
+        VisualPart(parent, PrimitiveType.Sphere, "NEXORA Left Glove", new Vector3(-0.43f, 1.13f, 0.22f), new Vector3(0.15f, 0.13f, 0.15f), black);
+        VisualPart(parent, PrimitiveType.Sphere, "NEXORA Right Glove", new Vector3(0.43f, 1.13f, 0.33f), new Vector3(0.15f, 0.13f, 0.15f), black);
+
+        VisualPart(parent, PrimitiveType.Cube, "NEXORA Backpack", new Vector3(0, 1.48f, -0.28f), new Vector3(0.48f, 0.58f, 0.22f), uniform);
+        VisualPart(parent, PrimitiveType.Cube, "NEXORA Rifle Body", new Vector3(0.28f, 1.30f, 0.48f), new Vector3(0.12f, 0.12f, 0.76f), black);
+        VisualPart(parent, PrimitiveType.Cylinder, "NEXORA Rifle Barrel", new Vector3(0.28f, 1.30f, 0.91f), new Vector3(0.035f, 0.28f, 0.035f), black).transform.localRotation = Quaternion.Euler(90, 0, 0);
+        VisualPart(parent, PrimitiveType.Cube, "NEXORA Rifle Stock", new Vector3(0.28f, 1.30f, 0.08f), new Vector3(0.15f, 0.16f, 0.22f), uniform);
     }
 
     void BuildTargets()
