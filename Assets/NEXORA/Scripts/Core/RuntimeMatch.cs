@@ -115,12 +115,13 @@ public class RuntimeMatch : MonoBehaviour
         Part(p,PrimitiveType.Cylinder,"Rifle Barrel",new Vector3(.25f,1.25f,.90f),new Vector3(.035f,.25f,.035f),dark).transform.localRotation=Quaternion.Euler(90,0,0);
     }
 
-    void Part(Transform p,PrimitiveType type,string name,Vector3 pos,Vector3 scale,Color color)
+    GameObject Part(Transform p,PrimitiveType type,string name,Vector3 pos,Vector3 scale,Color color)
     {
         GameObject o=Make(type,name,p.TransformPoint(pos),scale,color);
         o.transform.SetParent(p,true);
         Collider c=o.GetComponent<Collider>();
         if(c!=null) Destroy(c);
+        return o;
     }
 
     void BuildTargets()
