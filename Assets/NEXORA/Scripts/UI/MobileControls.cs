@@ -51,6 +51,7 @@ public class MobileControls : MonoBehaviour
         Text text = labelObject.GetComponent<Text>();
         text.text = label; text.alignment = TextAnchor.MiddleCenter; text.color = Color.white;
         text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (text.font == null) text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
         text.fontSize = 22; text.fontStyle = FontStyle.Bold; text.raycastTarget = false;
         return rect;
     }
