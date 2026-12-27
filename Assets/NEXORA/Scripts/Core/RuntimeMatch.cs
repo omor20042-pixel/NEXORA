@@ -160,11 +160,13 @@ public class RuntimeMatch : MonoBehaviour
         };
         for(int i=0;i<positions.Length;i++)
         {
-            GameObject enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            enemy.name = "Training Enemy " + (i+1);
-            enemy.transform.position = positions[i] + Vector3.up;
-            enemy.transform.localScale = new Vector3(.9f,1.1f,.9f);
-            enemy.GetComponent<Renderer>().material.color = new Color(.55f,.08f,.06f);
+            GameObject enemy = new GameObject("NEXORA Enemy Soldier " + (i+1));
+            enemy.transform.position = positions[i];
+            CapsuleCollider collider = enemy.AddComponent<CapsuleCollider>();
+            collider.height = 2f;
+            collider.radius = 0.42f;
+            collider.center = Vector3.up;
+            CreateEnemyVisual(enemy.transform);
             targets[i] = enemy.AddComponent<PlayerHealth>();
             targets[i].maxHealth = 100;
             targets[i].health = 100;
@@ -172,6 +174,27 @@ public class RuntimeMatch : MonoBehaviour
             bot.target = player;
             bot.health = targets[i];
         }
+    }
+
+    void CreateEnemyVisual(Transform parent)
+    {
+        Color armor = new Color(0.24f, 0.055f, 0.045f);
+        Color dark = new Color(0.045f, 0.035f, 0.04f);
+        Color skin = new Color(0.48f, 0.29f, 0.20f);
+        Color accent = new Color(0.92f, 0.22f, 0.08f);
+        VisualPart(parent, PrimitiveType.Capsule, "Enemy Combat Vest", new Vector3(0, 1.42f, 0), new Vector3(0.70f, 0.52f, 0.40f), armor);
+        VisualPart(parent, PrimitiveType.Sphere, "Enemy Head", new Vector3(0, 2.17f, 0), new Vector3(0.33f, 0.39f, 0.31f), skin);
+        VisualPart(parent, PrimitiveType.Sphere, "Enemy Helmet", new Vector3(0, 2.38f, -0.01f), new Vector3(0.39f, 0.22f, 0.36f), dark);
+        VisualPart(parent, PrimitiveType.Cube, "Enemy Face Visor", new Vector3(0, 2.24f, 0.26f), new Vector3(0.42f, 0.07f, 0.05f), accent);
+        VisualPart(parent, PrimitiveType.Capsule, "Enemy Left Leg", new Vector3(-0.17f, 0.55f, 0), new Vector3(0.22f, 0.47f, 0.22f), dark);
+        VisualPart(parent, PrimitiveType.Capsule, "Enemy Right Leg", new Vector3(0.17f, 0.55f, 0), new Vector3(0.22f, 0.47f, 0.22f), dark);
+        GameObject leftArm = VisualPart(parent, PrimitiveType.Capsule, "Enemy Left Arm", new Vector3(-0.42f, 1.45f, 0.12f), new Vector3(0.16f, 0.40f, 0.17f), armor);
+        leftArm.transform.localRotation = Quaternion.Euler(0, 0, -16);
+        GameObject rightArm = VisualPart(parent, PrimitiveType.Capsule, "Enemy Right Arm", new Vector3(0.42f, 1.45f, 0.18f), new Vector3(0.16f, 0.40f, 0.17f), armor);
+        rightArm.transform.localRotation = Quaternion.Euler(0, 0, 16);
+        VisualPart(parent, PrimitiveType.Cube, "Enemy Backpack", new Vector3(0, 1.48f, -0.28f), new Vector3(0.46f, 0.54f, 0.20f), dark);
+        VisualPart(parent, PrimitiveType.Cube, "Enemy Rifle", new Vector3(0.28f, 1.28f, 0.44f), new Vector3(0.12f, 0.12f, 0.74f), dark);
+        VisualPart(parent, PrimitiveType.Cylinder, "Enemy Rifle Barrel", new Vector3(0.28f, 1.28f, 0.88f), new Vector3(0.035f, 0.25f, 0.035f), dark).transform.localRotation = Quaternion.Euler(90, 0, 0);
     }
 
     void BuildLootAndSafeZone()
