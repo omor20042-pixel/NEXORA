@@ -1,18 +1,46 @@
-
 using UnityEngine;
+using NEXORA.Player;
+using NEXORA.UI;
 
-public class RuntimeBootstrap : MonoBehaviour
+namespace NEXORA.Core
 {
-    private static bool started;
-
-    [RuntimeInitializeOnLoadMethod(
-        RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void InitializeNEXORA()
+    public class RuntimeBootstrap : MonoBehaviour
     {
-        if (started) return;
+        public ThirdPersonMover mover;
+        public FollowCamera followCamera;
+        public WeaponController weapon;
+        public MobileControls mobileControls;
+        public PlayerHealth playerHealth;
 
-        started = true;
+        void Awake()
+        {
+            if (FindFirstObjectByType<MatchManager>() == null)
+            {
+                GameObject go = new GameObject("MatchManager");
+                go.AddComponent<MatchManager>();
+            }
 
-        Debug.Log("NEXORA Lobby Loaded Successfully");
+            if (mobileControls != null)
+            {
+                if (mobileControls.mover == null) mobileControls.mover = mover;
+                if (mobileControls.followCamera == null) mobileControls.followCamera = followCamera;
+                if (mobileControls.weapon == null) mobileControls.weapon = weapon;
+            }
+
+            if (followCamera != null && mover != null && followCamera.target == null)
+            {
+                followCamera.target = mover.transform;
+            }
+
+            if (weapon != null && weapon.aimCamera == null && followCamera != null)
+            {
+                weapon.aimCamera = followCamera.GetComponent<Camera>();
+            }
+
+            if (playerHealth == null && mover != null)
+            {
+                playerHealth = mover.GetComponent<PlayerHealth>();
+            }
+        }
     }
 }
