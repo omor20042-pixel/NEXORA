@@ -207,3 +207,48 @@ public class TrainingTarget : MonoBehaviour
         }
     }
 }
+
+// Third-person follow camera used by the offline training scene.
+public class NEXORACamera : MonoBehaviour
+{
+    public Transform target;
+    public float distance = 5.2f;
+    public float height = 2.15f;
+    public float sensitivity = 2.2f;
+    public float minPitch = -18f;
+    public float maxPitch = 58f;
+
+    float yaw;
+    float pitch = 12f;
+
+    void Start()
+    {
+        if (target != null)
+        {
+            yaw = target.eulerAngles.y;
+            pitch = 12f;
+            ApplyCameraPosition();
+        }
+    }
+
+    void LateUpdate()
+    {
+        if (target == null) return;
+
+        Vector2 look = MobileControls.ConsumeLook();
+#if UNITY_EDITOR || UNITY_STANDALONE
+        look += new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 4f;
+#endif
+        yaw += look.x * sensitivity * 0.12f;
+        pitch = Mathf.Clamp(pitch - look.y * sensitivity * 0.12f, minPitch, maxPitch);
+        ApplyCameraPosition();
+    }
+
+    void ApplyCameraPosition()
+    {
+        Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
+        Vector3 focus = target.position + Vector3.up * height;
+        transform.position = focus - rotation * Vector3.forward * distance;
+        transform.rotation = rotation;
+    }
+}
