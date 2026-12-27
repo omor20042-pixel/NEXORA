@@ -31,8 +31,9 @@ public class RuntimeMatch : MonoBehaviour
     {
         if (running) return;
         running = true;
-        foreach (Canvas canvas in FindObjectsOfType<Canvas>())
-            canvas.gameObject.SetActive(false);
+        // Remove lobby-only objects and camera before creating the match.
+        foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+            if (root != gameObject) Destroy(root);
         MobileControls.Build();
         BuildArena();
         BuildPlayer();
@@ -112,6 +113,9 @@ public class RuntimeMatch : MonoBehaviour
             targets[i] = enemy.AddComponent<PlayerHealth>();
             targets[i].maxHealth = 100;
             targets[i].health = 100;
+            BotTrainingAI bot = enemy.AddComponent<BotTrainingAI>();
+            bot.target = player;
+            bot.health = targets[i];
         }
     }
 
@@ -127,6 +131,7 @@ public class RuntimeMatch : MonoBehaviour
             new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
         statusText=MakeHudText(canvas.transform,"NEXORA TRAINING  |  ENEMIES: 5",new Vector2(.02f,.91f),new Vector2(.58f,.99f),30,Color.white);
         MakeHudText(canvas.transform,"MOVE: left pad   AIM: right pad   FIRE: red button",new Vector2(.02f,.02f),new Vector2(.60f,.09f),20,Color.white);
+        MakeHudText(canvas.transform,"+",new Vector2(.485f,.485f),new Vector2(.515f,.535f),42,Color.white);
     }
 
     Text MakeHudText(Transform parent,string value,Vector2 min,Vector2 max,int size,Color color)
@@ -157,6 +162,13 @@ public class RuntimeMatch : MonoBehaviour
         foreach(PlayerHealth target in targets)
             if(target!=null && target.health>0) alive++;
         if(statusText!=null) statusText.text="NEXORA TRAINING  |  ENEMIES: "+alive+" / "+targets.Length;
+        PlayerHealth playerHealth = player != null ? player.GetComponent<PlayerHealth>() : null;
+        if (playerHealth != null && playerHealth.health <= 0)
+        {
+            won = true;
+            statusText.text = "ELIMINATED  |  TAP RESTART";
+            return;
+        }
         if(alive==0)
         {
             won=true;
@@ -174,7 +186,7 @@ public class NEXORACamera : MonoBehaviour
     void LateUpdate()
     {
         if(target==null) return;
-        Vector2 look=MobileControls.Look;
+        Vector2 look=MobileControls.ConsumeLook();
 #if UNITY_EDITOR || UNITY_STANDALONE
         look+=new Vector2(Input.GetAxis("Mouse X"),Input.GetAxis("Mouse Y"))*.5f;
 #endif
@@ -184,5 +196,38 @@ public class NEXORACamera : MonoBehaviour
         Vector3 desired=target.position+Vector3.up*2.1f-rotation*Vector3.forward*5.5f;
         transform.position=Vector3.Lerp(transform.position,desired,12f*Time.deltaTime);
         transform.rotation=rotation;
+    }
+}
+
+
+public class BotTrainingAI : MonoBehaviour
+{
+    public Transform target;
+    public PlayerHealth health;
+    public float moveSpeed = 2.2f;
+    public float attackRange = 8f;
+    public float attackDamage = 5f;
+    float nextAttack;
+
+    void Update()
+    {
+        if (health == null || health.health <= 0 || target == null) return;
+        PlayerHealth playerHealth = target.GetComponent<PlayerHealth>();
+        if (playerHealth == null || playerHealth.health <= 0) return;
+        Vector3 delta = target.position - transform.position;
+        delta.y = 0;
+        float distance = delta.magnitude;
+        if (distance > attackRange)
+        {
+            Vector3 direction = delta.normalized;
+            transform.position += direction * moveSpeed * Time.deltaTime;
+            if (direction.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.LookRotation(direction);
+        }
+        else if (Time.time >= nextAttack)
+        {
+            nextAttack = Time.time + 1.1f;
+            playerHealth.TakeDamage(attackDamage);
+        }
     }
 }
