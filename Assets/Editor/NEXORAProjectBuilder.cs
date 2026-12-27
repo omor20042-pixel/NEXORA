@@ -57,14 +57,8 @@ public class NEXORAProjectBuilder : IPreprocessBuildWithReport
 
         gameFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-        CreateEnvironment();
-        CreateHero();
-        CreatePet();
-        CreateCamera();
-        CreateLights();
-        CreateLobbyUI();
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-        new GameObject("NEXORA Runtime Match").AddComponent<RuntimeMatch>();
+        new GameObject("NEXORA 2D Battle Survival").AddComponent<BattleSurvival2D>();
 
         var scenes = EditorBuildSettings.scenes.ToList();
         int index = scenes.FindIndex(s => s.path == ScenePath);
